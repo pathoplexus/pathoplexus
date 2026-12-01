@@ -1878,6 +1878,7 @@ defaultOrganismConfig: &defaultOrganismConfig
 organisms:
   ebola-zaire:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "Ebola Zaire"
@@ -1976,6 +1977,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/ebola-zaire/L.fasta]]"
   ebola-sudan:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "Ebola Sudan"
@@ -2045,6 +2047,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/ebola-sudan/L.fasta]]"
   ebola-bdbv:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "Ebola Bundibugyo"
@@ -2149,6 +2152,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/bdbv/genes/L.fasta]]"
   dengue:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "Dengue Virus"
@@ -2443,6 +2447,7 @@ organisms:
                 sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/denv4/NS5.fasta]]"
   west-nile:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "West Nile Virus"
@@ -2547,6 +2552,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/west-nile/prM.fasta]]"
   andv:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       submissionDataTypes:
@@ -2671,6 +2677,7 @@ organisms:
                 sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/orthohantavirus/andv/s/NSs.fasta]]"
   cchf:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       submissionDataTypes:
@@ -2817,6 +2824,7 @@ organisms:
                 sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/cchf/NP.fasta]]"
   mpox:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "Mpox Virus"
@@ -3476,6 +3484,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mpox/OPG210.fasta]]"
   rsv-a:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "RSV-A"
@@ -3600,6 +3609,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/rsv-a/SH.fasta]]"
   rsv-b:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "RSV-B"
@@ -3724,6 +3734,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/rsv-b/SH.fasta]]"
   hmpv:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "HMPV"
@@ -3824,6 +3835,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/hmpv/SH.fasta]]"
   measles:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "Measles Virus"
@@ -3945,6 +3957,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/measles/V.fasta]]"
   marburg:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "Marburg Virus"
@@ -4040,6 +4053,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/marburg/VP40.fasta]]"
   yellow-fever:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "Yellow Fever Virus"
@@ -4174,6 +4188,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/yellow-fever-virus/RdRPol.fasta]]"
   zika:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "Zika Virus"
@@ -4290,6 +4305,7 @@ organisms:
               sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/zikav/NS5.fasta]]"
   chikungunya:
     <<: *defaultOrganismConfig
+    enabled: false # TEMP: preview oropouche only, revert before merge
     schema:
       <<: *schema
       organismName: "Chikungunya Virus"
