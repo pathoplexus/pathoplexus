@@ -4530,7 +4530,7 @@ organisms:
             insdcAccessionFull: NC_005776.1
             genes:
               - name: RdRp
-                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/orov/genes/L.fasta]]"
+                sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/orov/genes/RdRp.fasta]]"
       - name: M
         references:
           - name: singleReference
