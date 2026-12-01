@@ -4571,3 +4571,12 @@ resources:
       cpu: "50m"
     limits:
       memory: "8Gi"
+  organismSpecific:
+    hcv:
+      ingest:
+        requests:
+          memory: "1Gi"
+          cpu: "200m"
+        limits:
+          cpu: "1000m"
+          memory: "20Gi"
