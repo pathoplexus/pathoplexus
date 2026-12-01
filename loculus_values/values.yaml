@@ -4512,7 +4512,7 @@ organisms:
         taxon_id: 3052429
         segment_identification:
           method: "minimizer"
-          minimizer_url: https://loculus-project.github.io/nextclade-sort-minimizers/data/oropouche/minimizer.json"
+          minimizer_url: "https://loculus-project.github.io/nextclade-sort-minimizers/data/oropouche/minimizer.json"
     referenceGenomes:
       - name: L
         references:
