@@ -4522,6 +4522,7 @@ organisms:
         segment_identification:
           method: "minimizer"
           minimizer_url: "https://loculus-project.github.io/nextclade-sort-minimizers/data/oropouche/minimizer.json"
+          minimizer_parser: ["segment"]
     referenceGenomes:
       - name: L
         references:
