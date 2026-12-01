@@ -80,6 +80,9 @@ adminAllowedSourceRanges:
 disableEnaSubmission: true
 disableTaxonomyService: false
 disableRawReadsProcessingService: false
+rawReadsProcessingService:
+  rawReadsProcessingConfig:
+    host_read_removal_docs_url: https://pathoplexus.org/docs/how-to/upload-raw-reads#dehosting-host-read-removal
 sequenceFlagging:
   github:
     organization: pathoplexus
