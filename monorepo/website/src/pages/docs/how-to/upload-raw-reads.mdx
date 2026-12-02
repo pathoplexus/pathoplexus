@@ -78,7 +78,7 @@ Any approach that removes host reads effectively while keeping non-host reads is
 When removing human reads, it is recommended to use a human pangenome reference (such as those developed by the Human Pangenome Reference Consortium) rather than a single reference genome such as GRCh38 or T2T-CHM13. A pangenome reference captures a broader range of human genetic diversity, reducing the likelihood that human-derived reads remain undetected during filtering.
 
 <InfoBox>
-**Short reads:** If your reads are short (below roughly 90 bp), make sure your tool and its parameters suit that read length. K-mer-based tools usually need custom parameters for short reads, and alignment-based tools are often a better fit.
+**Short reads:** If your reads are short (below roughly 90 bp), make sure your tool and its parameters suit that read length. K-mer-based tools usually need custom parameters for short reads, and alignment-based tools are often a better fit (e.g. for deacon see https://github.com/bede/deacon#limitations).
 </InfoBox>
 
 ### Validation
