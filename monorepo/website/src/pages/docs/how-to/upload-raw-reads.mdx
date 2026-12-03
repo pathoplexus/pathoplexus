@@ -26,8 +26,6 @@ Raw reads files must be submitted in either `fastq.gz` or `bam` format.
 All files for one sequence must be in the same format: you cannot combine `fastq.gz` and `bam` files for the same sequence.
 </InfoBox>
 
-If the raw reads for a sequence are already available in the INSDC, do not upload them again. Instead, supply their run, BioSample, and BioProject accessions in the INSDC-linking metadata fields `insdcRawReadsAccession`, `biosampleAccession`, and `bioprojectAccession`, and we will link to them rather than submitting a second copy.
-
 ## Raw reads specific metadata
 
 When including raw reads files in your submission you will also need to provide additional metadata fields in your metadata file. Please refer to the table below to see which fields are required and desired when submitting raw reads and include them in your metadata file. For further details on the metadata required in your submission see our [metadata docs](/docs/concepts/metadataformat).
