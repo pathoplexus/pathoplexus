@@ -18,7 +18,12 @@ Pathoplexus allows users to include raw reads when submitting sequences [(see he
 When on the submission page, you can either click on 'Upload folder' to upload an entire folder containing raw reads files, or 'Upload files' to select individual files to upload. Once you've selected files to upload, the webpage will let you know if there are files listed in the `files.rawReads` metadata column that are missing or if you've uploaded files that are not listed in `files.rawReads`. Once all the files included in `files.rawReads` have been uploaded and linked and no unexpected files are present, you can proceed with submission.
 
 <InfoBox>
-Raw reads files must be submitted in `fastq.gz` format, `fastq` files should be compressed using `gzip` ([see below](#compressing-your-files)). You can provide either a single `fastq.gz` file or a pair of `fastq.gz` files for consensus sequences generated from single-end or paired-end reads, respectively. Note that if you are submitting paired-end reads, they **must** be provided as two separate files: one with the forward reads and the other with the reverse. Interleaved files are not supported.
+Raw reads files must be submitted in either `fastq.gz` or `bam` format.
+
+- **FASTQ:** `fastq` files should be compressed using `gzip` ([see below](#compressing-your-files)). You can provide either a single `fastq.gz` file or a pair of `fastq.gz` files for consensus sequences generated from single-end or paired-end reads, respectively. Note that if you are submitting paired-end reads, they **must** be provided as two separate files: one with the forward reads and the other with the reverse. Interleaved files are not supported.
+- **BAM:** provide a single `bam` file per sequence, containing all of its reads (single-end or paired-end). BAM files are already compressed, so do not `gzip` them.
+
+All files for one sequence must be in the same format: you cannot combine `fastq.gz` and `bam` files for the same sequence.
 </InfoBox>
 
 If the raw reads for a sequence are already available in the INSDC, do not upload them again. Instead, supply their run, BioSample, and BioProject accessions in the INSDC-linking metadata fields `insdcRawReadsAccession`, `biosampleAccession`, and `bioprojectAccession`, and we will link to them rather than submitting a second copy.
@@ -31,7 +36,7 @@ When including raw reads files in your submission you will also need to provide 
 
 ## Compressing your files
 
-Raw reads files must be compressed with `gzip` before you upload them (extension `.gz`). If your files are not yet compressed, you can use the instructions below.
+FASTQ files must be compressed with `gzip` before you upload them (extension `.gz`). If your files are not yet compressed, you can use the instructions below. BAM files are already compressed and should be uploaded as they are.
 
 **macOS and Linux**
 
