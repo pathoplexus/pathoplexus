@@ -33,13 +33,14 @@ rule all:
                 "yellow-fever",
                 "zika",
                 "chikungunya",
+                "oropouche",
             ],
             difftype=["seq", "meta"],
         ),
 
 
 def segments(w):
-    return ["L", "M", "S"] if w.organism == "cchf" or w.organism == "andv" else ["main"]
+    return ["L", "M", "S"] if w.organism == "cchf" or w.organism == "andv" or w.organism == "oropouche" else ["main"]
 
 
 def url(w):
