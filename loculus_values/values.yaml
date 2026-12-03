@@ -4428,7 +4428,7 @@ organisms:
         maxSequencesPerEntry: 3
       organismName: "Oropouche Virus"
       nucleotideSequences: [L, M, S]
-      image: "/images/organisms/oropouche_virus.jpg"
+      image: "/images/organisms/oropouche_virus_small.jpg"
       linkOuts:
         - name: "Nextclade (L)"
           category: "Nextclade"
