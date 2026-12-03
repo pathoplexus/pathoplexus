@@ -1,3 +1,4 @@
+createTestAccounts: true ## TO REVERT: create testuser and superuser on preview
 preprocessingTimeout: 600
 getSubmissionListLimitSeconds: 3600
 enableServiceMonitor: true
