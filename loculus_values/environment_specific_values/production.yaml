@@ -236,3 +236,6 @@ sequenceFlagging:
     issueTemplate: sequence-metadata-issue.md
 siloImport:
   pollIntervalSeconds: 30
+
+silo:
+  disableCoreDumps: true  # crashes restart in seconds instead of stalling while a core dump is written (loculus#8041)
