@@ -166,6 +166,13 @@ resources:
     limits:
       memory: "3Gi"
   organismSpecific:
+    dengue:
+      silo:
+        requests:
+          memory: "3Gi"
+          cpu: "500m"
+        limits:
+          memory: "3Gi"
     mpox:
       silo:
         requests:
@@ -175,10 +182,10 @@ resources:
           memory: "15Gi"
       lapis:
         requests:
-          memory: "2Gi"
+          memory: "3Gi"
           cpu: "1000m"
         limits:
-          memory: "2Gi"
+          memory: "3Gi"
       silo-importer:
         requests:
           memory: "3Gi"
