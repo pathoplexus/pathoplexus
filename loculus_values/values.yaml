@@ -2163,9 +2163,13 @@ organisms:
       organismName: "Dengue Virus"
       image: "/images/organisms/dengue_small.jpg"
       linkOuts:
-        - name: "Nextclade (DENV-1)"
+        - name: "Nextclade (detect serotype)"
           category: "Nextclade"
           maxNumberOfRecommendedEntries: 2500 # dengue is ~11kb
+          url: "https://clades.nextstrain.org/?input-fasta={{[unalignedNucleotideSequences+rich|fasta]}}&multi-dataset"
+        - name: "Nextclade (DENV-1)"
+          category: "Nextclade"
+          maxNumberOfRecommendedEntries: 2500
           url: "https://clades.nextstrain.org/?input-fasta={{[unalignedNucleotideSequences+rich|fasta]}}&dataset-name=community/v-gen-lab/dengue/denv1"
         - name: "Nextclade (DENV-2)"
           category: "Nextclade"
