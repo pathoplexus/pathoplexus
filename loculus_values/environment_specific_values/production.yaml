@@ -192,6 +192,13 @@ resources:
           cpu: "1000m"
         limits:
           memory: "3Gi"
+    dengue:
+      silo:
+        requests:
+          memory: "3Gi"
+          cpu: "500m"
+        limits:
+          memory: "3Gi"
     marburg:
       silo:
         requests:

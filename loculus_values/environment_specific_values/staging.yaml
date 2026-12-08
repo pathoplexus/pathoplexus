@@ -129,5 +129,78 @@ resources:
       cpu: "100m"
     limits:
       memory: "2Gi"
+  # SILO/LAPIS limits mirror production.yaml; requests stay small on staging
+  silo:
+    requests:
+      memory: "200Mi"
+      cpu: "20m"
+    limits:
+      memory: "2Gi"
+  lapis:
+    requests:
+      memory: "500Mi"
+      cpu: "100m"
+    limits:
+      memory: "5Gi"
+  organismSpecific:
+    mpox:
+      silo:
+        requests:
+          memory: "200Mi"
+          cpu: "20m"
+        limits:
+          memory: "15Gi"
+      lapis:
+        requests:
+          memory: "500Mi"
+          cpu: "100m"
+        limits:
+          memory: "3Gi"
+    dengue:
+      silo:
+        requests:
+          memory: "200Mi"
+          cpu: "20m"
+        limits:
+          memory: "3Gi"
+    marburg:
+      silo:
+        requests:
+          memory: "200Mi"
+          cpu: "20m"
+        limits:
+          memory: "1Gi"
+      lapis:
+        requests:
+          memory: "500Mi"
+          cpu: "100m"
+        limits:
+          memory: "2Gi"
+    yellow-fever:
+      silo:
+        requests:
+          memory: "200Mi"
+          cpu: "20m"
+        limits:
+          memory: "1Gi"
+      lapis:
+        requests:
+          memory: "500Mi"
+          cpu: "100m"
+        limits:
+          memory: "2Gi"
+    ebola-sudan:
+      silo:
+        requests:
+          memory: "200Mi"
+          cpu: "20m"
+        limits:
+          memory: "1Gi"
+      lapis:
+        requests:
+          memory: "500Mi"
+          cpu: "100m"
+        limits:
+          memory: "2Gi"
 siloImport:
   pollIntervalSeconds: 120
