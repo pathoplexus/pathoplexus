@@ -129,7 +129,19 @@ resources:
       cpu: "100m"
     limits:
       memory: "2Gi"
-  # SILO/LAPIS limits mirror production.yaml; requests stay small on staging
+  # Staging must never get more resources than production.yaml: limits mirror prod, requests are at most prod's
+  ena-submission:
+    requests:
+      memory: "80Mi"
+      cpu: "10m"
+    limits:
+      memory: "10Gi"
+  preprocessing:
+    requests:
+      memory: "100Mi"
+      cpu: "50m"
+    limits:
+      memory: "3Gi"
   silo:
     requests:
       memory: "200Mi"
@@ -138,7 +150,7 @@ resources:
       memory: "2Gi"
   lapis:
     requests:
-      memory: "500Mi"
+      memory: "220Mi"
       cpu: "100m"
     limits:
       memory: "5Gi"
@@ -152,7 +164,7 @@ resources:
           memory: "15Gi"
       lapis:
         requests:
-          memory: "500Mi"
+          memory: "220Mi"
           cpu: "100m"
         limits:
           memory: "3Gi"
@@ -172,7 +184,7 @@ resources:
           memory: "1Gi"
       lapis:
         requests:
-          memory: "500Mi"
+          memory: "220Mi"
           cpu: "100m"
         limits:
           memory: "2Gi"
@@ -185,7 +197,7 @@ resources:
           memory: "1Gi"
       lapis:
         requests:
-          memory: "500Mi"
+          memory: "220Mi"
           cpu: "100m"
         limits:
           memory: "2Gi"
@@ -198,7 +210,7 @@ resources:
           memory: "1Gi"
       lapis:
         requests:
-          memory: "500Mi"
+          memory: "220Mi"
           cpu: "100m"
         limits:
           memory: "2Gi"
