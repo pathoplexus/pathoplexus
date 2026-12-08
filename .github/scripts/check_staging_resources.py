@@ -5,14 +5,26 @@ Compares two `helm template` outputs: for every container in both, staging's
 memory/CPU requests and limits and the object's replicas must not exceed
 production's. A missing limit counts as unlimited, a missing request as the limit.
 
-Usage: check_staging_resources.py staging-rendered.yaml production-rendered.yaml
+Usage: python .github/scripts/check_staging_resources.py staging-rendered.yaml production-rendered.yaml
+(dependencies: pip install -r .github/scripts/requirements.txt)
 """
 
 import math
+import re
 import sys
 
 import yaml
-from kubernetes.utils import parse_quantity
+
+# Kubernetes quantity suffixes used for memory and CPU
+SUFFIXES = {"": 1, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12,
+            "Ki": 2**10, "Mi": 2**20, "Gi": 2**30, "Ti": 2**40}
+
+
+def parse_quantity(value):
+    match = re.fullmatch(r"([0-9.]+)([A-Za-z]*)", str(value))
+    if not match or match.group(2) not in SUFFIXES:
+        raise ValueError(f"Unsupported resource quantity: {value!r}")
+    return float(match.group(1)) * SUFFIXES[match.group(2)]
 
 
 def containers(path):
