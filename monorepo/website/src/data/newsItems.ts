@@ -7,9 +7,9 @@ export type NewsItem = {
 
 export const newsItems: NewsItem[] = [
     {
-        slug: '2026-12-07-expanding-pathoplexus-oropouche',
+        slug: '2026-12-09-expanding-pathoplexus-oropouche',
         title: 'Expanding Pathoplexus: Oropouche virus added',
-        date: '7 December 2026',
+        date: '9 December 2026',
         excerpt:
             'Today, Pathoplexus launches an additional viral pathogen: Oropouche virus. Oropouche virus (OROV) is a member of the Peribunyaviridae family and is transmitted to humans by biting midges (Culicoides paraensis) and mosquitoes (Culex quinquefasciatus). It is the causative agent of Oropouche fever, a febrile illness that can be accompanied by…',
     },
