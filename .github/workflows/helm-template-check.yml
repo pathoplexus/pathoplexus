@@ -6,6 +6,7 @@ on:
       - 'loculus_values/**'
       - 'pathoplexus_app/**'
       - '.github/workflows/helm-template-check.yml'
+      - 'scripts/check_staging_resources.py'
   push:
     branches:
       - main
@@ -13,6 +14,7 @@ on:
       - 'loculus_values/**'
       - 'pathoplexus_app/**'
       - '.github/workflows/helm-template-check.yml'
+      - 'scripts/check_staging_resources.py'
 env:
   HELM_VERSION: 'v3.17.1' # Should track version used by argocd
   KUBERNETES_VERSION: '1.29' # Should match the version used in cluster
@@ -89,3 +91,48 @@ jobs:
             --values ../pathoplexus/loculus_values/environment_specific_values/${{ matrix.environment }}.yaml \
             --debug
         working-directory: loculus
+
+  staging-resources:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Pathoplexus repository
+        uses: actions/checkout@v7
+        with:
+          path: pathoplexus
+
+      - name: Get Loculus version
+        id: loculus-version
+        run: |
+          LOCULUS_VERSION=$(grep 'loculusVersion:' pathoplexus/pathoplexus_app/values.yaml | awk '{print $2}' | tr -d '"')
+          echo "version=$LOCULUS_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Checkout Loculus repository
+        uses: actions/checkout@v7
+        with:
+          repository: loculus-project/loculus
+          ref: ${{ steps.loculus-version.outputs.version }}
+          path: loculus
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Render staging and production
+        run: |
+          for env in staging production; do
+            helm template kubernetes/loculus \
+              --name-template loculus-pp-$env \
+              --namespace $env \
+              --kube-version ${{ env.KUBERNETES_VERSION }} \
+              --values kubernetes/loculus/values.yaml \
+              --values ../pathoplexus/loculus_values/values.yaml \
+              --values ../pathoplexus/loculus_values/environment_specific_values/$env.yaml \
+              > ../$env.yaml
+          done
+        working-directory: loculus
+
+      - name: Check staging never gets more resources than production
+        run: |
+          pip install pyyaml kubernetes
+          python3 pathoplexus/scripts/check_staging_resources.py staging.yaml production.yaml
