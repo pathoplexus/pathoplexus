@@ -801,9 +801,9 @@ defaultOrganismConfig: &defaultOrganismConfig
         header: "INSDC"
         orderOnDetailsPage: 935
         includeInDownloadsByDefault: true
-        guidance: "Only add this field if you have already submitted raw reads for this sequence to the INSDC, read more at https://pathoplexus.org/docs/how-to/upload-raw-reads. If you add this field we will not create a new BioSample for you and assume you have submitted all required metadata in the linked BioSample. If you add this field, you should also add the corresponding BioProject."
-        definition: "Accession of corresponding public BioSample of the raw reads in the INSDC."
-        example: "SAMN12345678"
+        guidance: "Only add this field if you have already submitted raw reads for this sequence to ENA, read more at https://pathoplexus.org/docs/how-to/upload-raw-reads. NCBI biosamples (with prefix SAMN) are not supported. If you add this field we will not create a new BioSample for you and assume you have submitted all required metadata in the linked BioSample. If you add this field, you should also add the corresponding BioProject."
+        definition: "Accession of corresponding public ENA BioSample of the raw reads."
+        example: "SAMEA12345678"
         oneHeader: true
         preprocessing:
           function: check_ena_accession
@@ -1676,8 +1676,8 @@ defaultOrganismConfig: &defaultOrganismConfig
         orderOnDetailsPage: 1120
         includeInDownloadsByDefault: true
         ingest: ncbiSraAccessions
-        guidance: "Only add this field if you have already submitted raw reads to the INSDC, read more at https://pathoplexus.org/docs/how-to/upload-raw-reads."
-        definition: "Accession of corresponding raw reads in the INSDC, e.g. SRR27477368. Multiple raw reads accessions can be provided in comma-separated format, e.g. SRR27477368,SRR27477369"
+        guidance: "Only add this field if you have already submitted raw reads to ENA, read more at https://pathoplexus.org/docs/how-to/upload-raw-reads. NCBI SRA runs (with prefix SRR) are not supported."
+        definition: "Accession of corresponding raw reads in ENA, e.g. ERR27477368. Multiple raw reads accessions can be provided in comma-separated format, e.g. ERR27477368,ERR27477369"
         preprocessing:
           function: check_ena_accession
           inputs:
@@ -1879,6 +1879,7 @@ defaultOrganismConfig: &defaultOrganismConfig
         batch_size: 100
         create_embl_file: true
         backend_request_timeout_seconds: 600
+        ncbi_accession_allow_list_url: "https://pathoplexus.github.io/curation_data/ncbi_accession_allow_lists/2026-12-09_ncbi_accession_allow_list.tsv"
   ingest: &ingest
     image: ghcr.io/loculus-project/ingest
     configFile: &defaultIngestConfigFile

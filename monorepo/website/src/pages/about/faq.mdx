@@ -201,6 +201,18 @@ Since we keep a record of all the data we pass onto INSDC, we ensure we don't du
 </details>
 
 <details>
+<summary> <span class="faq">When I submit assemblies to Pathoplexus, can I link them to existing raw reads (or BioSamples) on NCBI/SRA?</span> </summary>
+
+No, it is not possible to link to existing NCBI BioSamples or raw reads on SRA when submitting assemblies to Pathoplexus.
+Instead, we recommend submitting your raw reads directly to Pathoplexus along with your assemblies (see our [Docs](/docs/how-to/upload-raw-reads) for how to submit raw reads to Pathoplexus).
+
+If you've already uploaded your raw reads to NCBI/SRA, we recommend you submit your assemblies there as well, to ensure everything is properly linked.
+
+_Why is this? Pathoplexus submits data to the INSDC via ENA. Due to frequent BioSamples sync issues between ENA and NCBI we have decided to discontinue support for linking assemblies to existing NCBI BioSamples/raw reads. As Pathoplexus now supports direct raw read submissions, we also aim to discontinue support for linking to BioSamples/raw reads submitted to ENA in the future. This limitation does not apply to BioProjects: you can link to existing BioProjects regardless of which INSDC database they were registered with._
+
+</details>
+
+<details>
 <summary> <span class="faq">I originally submitted my data to GISAID. Can I now submit it to Pathoplexus as well?</span> </summary>
 
 Yes, you can, as long as you have not shared your sequences to INSDC databases (Genbank, ENA, DDBJ).
