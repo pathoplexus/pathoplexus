@@ -103,13 +103,20 @@ enaDeposition:
   enaIsBroker: True
   configFile:
     allow_revision_with_manifest_changes: false
+defaultResources:
+  requests:
+    memory: "200Mi"
+    cpu: "200m"
+  limits:
+    memory: "1Gi"
+    cpu: "1000m"
 resources:
-  website:
+  backend:
     requests:
       memory: "1Gi"
       cpu: "1000m"
     limits:
-      memory: "5Gi"
+      memory: "3Gi" # Backend requires at least 635741K of memory
   ena-submission:
     requests:
       memory: "80Mi"
@@ -135,36 +142,36 @@ resources:
       cpu: "1000m"
     limits:
       memory: "3Gi"
-  silo:
-    requests:
-      memory: "2Gi"
-      cpu: "500m"
-    limits:
-      memory: "2Gi"
   lapis:
     requests:
       memory: "220Mi"
       cpu: "500m"
     limits:
       memory: "5Gi"
-  silo-importer:
-    requests:
-      memory: "20Mi"
-      cpu: "500m"
-    limits:
-      memory: "10Gi"
-  backend:
-    requests:
-      memory: "1Gi"
-      cpu: "1000m"
-    limits:
-      memory: "3Gi" # Backend requires at least 635741K of memory
   preprocessing:
     requests:
       memory: "100Mi"
       cpu: "200m"
     limits:
       memory: "3Gi"
+  silo:
+    requests:
+      memory: "2Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+  silo-importer:
+    requests:
+      memory: "20Mi"
+      cpu: "500m"
+    limits:
+      memory: "10Gi"
+  website:
+    requests:
+      memory: "1Gi"
+      cpu: "1000m"
+    limits:
+      memory: "5Gi"
   organismSpecific:
     dengue:
       silo:
@@ -173,71 +180,64 @@ resources:
           cpu: "500m"
         limits:
           memory: "3Gi"
-    mpox:
+    ebola-sudan:
+      lapis:
+        requests:
+          memory: "220Mi"
+          cpu: "250m"
+        limits:
+          memory: "2Gi"
       silo:
         requests:
-          memory: "15Gi"
-          cpu: "1000m"
+          memory: "1Gi"
+          cpu: "250m"
         limits:
-          memory: "15Gi"
+          memory: "1Gi"
+    marburg:
+      lapis:
+        requests:
+          memory: "220Mi"
+          cpu: "250m"
+        limits:
+          memory: "2Gi"
+      silo:
+        requests:
+          memory: "1Gi"
+          cpu: "250m"
+        limits:
+          memory: "1Gi"
+    mpox:
       lapis:
         requests:
           memory: "3Gi"
           cpu: "1000m"
         limits:
           memory: "3Gi"
+      silo:
+        requests:
+          memory: "15Gi"
+          cpu: "1000m"
+        limits:
+          memory: "15Gi"
       silo-importer:
         requests:
           memory: "3Gi"
           cpu: "1000m"
         limits:
           memory: "3Gi"
-    marburg:
-      silo:
-        requests:
-          memory: "1Gi"
-          cpu: "250m"
-        limits:
-          memory: "1Gi"
-      lapis:
-        requests:
-          memory: "220Mi"
-          cpu: "250m"
-        limits:
-          memory: "2Gi"
     yellow-fever:
-      silo:
-        requests:
-          memory: "1Gi"
-          cpu: "250m"
-        limits:
-          memory: "1Gi"
       lapis:
         requests:
           memory: "220Mi"
           cpu: "250m"
         limits:
           memory: "2Gi"
-    ebola-sudan:
       silo:
         requests:
           memory: "1Gi"
           cpu: "250m"
         limits:
           memory: "1Gi"
-      lapis:
-        requests:
-          memory: "220Mi"
-          cpu: "250m"
-        limits:
-          memory: "2Gi"
-defaultResources:
-  requests:
-    memory: "200Mi"
-    cpu: "200m"
-  limits:
-    memory: "1Gi"
-    cpu: "1000m"
 sequenceFlagging:
   github:
     issueTemplate: sequence-metadata-issue.md
