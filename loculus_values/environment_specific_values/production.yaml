@@ -162,10 +162,10 @@ resources:
       memory: "2Gi"
   silo-importer:
     requests:
-      memory: "20Mi"
+      memory: "1Gi"
       cpu: "500m"
     limits:
-      memory: "10Gi"
+      memory: "1Gi"
   website:
     requests:
       memory: "1Gi"
@@ -180,6 +180,12 @@ resources:
           cpu: "500m"
         limits:
           memory: "3Gi"
+      silo-importer:
+        requests:
+          memory: "1.5Gi"
+          cpu: "500m"
+        limits:
+          memory: "1.5Gi"
     ebola-sudan:
       lapis:
         requests:
