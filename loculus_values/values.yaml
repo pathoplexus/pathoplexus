@@ -1879,7 +1879,7 @@ defaultOrganismConfig: &defaultOrganismConfig
         batch_size: 100
         create_embl_file: true
         backend_request_timeout_seconds: 600
-        ncbi_accession_allow_list_url: "https://pathoplexus.github.io/curation_data/ncbi_accession_allow_lists/2026-12-03_ncbi_accession_allow_list.tsv"
+        ncbi_accession_allow_list_url: "https://pathoplexus.github.io/curation_data/ncbi_accession_allow_lists/2026-12-09_ncbi_accession_allow_list.tsv"
   ingest: &ingest
     image: ghcr.io/loculus-project/ingest
     configFile: &defaultIngestConfigFile
