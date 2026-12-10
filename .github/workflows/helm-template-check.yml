@@ -139,7 +139,7 @@ jobs:
           cache: pip
           cache-dependency-path: pathoplexus/.github/scripts/requirements.txt
 
-      - name: Check staging never gets more resources than production
+      - name: Check staging memory and replicas match production (CPU <= production)
         run: |
           pip install -r pathoplexus/.github/scripts/requirements.txt
           python pathoplexus/.github/scripts/check_staging_resources.py staging.yaml production.yaml

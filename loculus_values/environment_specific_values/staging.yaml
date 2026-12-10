@@ -74,7 +74,9 @@ secrets:
       accessKey: AgCggjK5w1ZSBfh1SW0lG6uUmEqp+4sAQe9iQF6/ykbeHIPo01LJedDpd6l4ZsKg8cJn2zJXKhjoua3l4N6XNMzMTKgHnlfZ/vVKJ9hQqefxgkAI3di36HbHpRA2IJlRaQRa1XjnwYlo32zKMNXyNP0Ea/uUTrsk6i6PhlLIE8uEzdKYSebhVPs9ipO6vPpTUbP2DG0rr2o5TYMr7OTEh0bZVrSMzlh7bHVeBBgG2Ze3aiRHTzokNtA7CJD1UeBayz+fmB7kSrDDAQ05o0NTmzNA85Xh3HqE/fLGgGhDgvu9YLLqw2ybMdTtWzjeQLDfRMMWLwCp3woSfxqJSw3qU2KcsZipBLCXMBNGohNgyP/s7tE7WrO8YGzyfZ+QEnX+INY8AsH/Sr2/pC+GKl7mBUp2C/5tGOwLwdWD4igrGRKDfgnFuil2JcO36aKEWbmrwNSFm5gaQUzBK1pWtegzTTmP4kqyc+ve1JB3c/UBbwMfRDb0M7sMmMo63kKDjWAggE8cBj44JRr5BUDyeWKiFWrkwlhTqRGzhxXdYSKT2KMWk0JlJ3hohvQpA9w8jcuC9IKKoA1ICDuEz2mcwzUoTRnY09AXMMRWcCDN9Tk+GpDJQ+0TzoFxVu4NAmb60dwfae1F4s2utt/UcB7Yuy0urbwLf3/4VcUUMzD9qSf0vJzyJwS9pPq619YO+noCY0wyesy8yeejNsz1LR6sgyWoKN8G2oWvkA==
       secretKey: AgB8b135FsMHqko+wQuD2lWUtuaRuG42n/AgtSU7vJbAvoner02QG3vxm4TQVuxrNjmN2oRCj8Go9+Wai9eL5brde69m/O2zGpJpQik1YKmdpQKiLEcOALY4u5C7iN072en8R7hjYqC0HOYH5pek8sO8OnZtCGbhCiEg6UpbetS8uEoLWRVcLwcBlGN+sxypl0R6uuL9ZOkv6+WD5ZauDoI9lag4NItW8YwQZdOumUn5yfJNc3vuhJaE6qHuw0ufUn9isvwjBd12rfqiFTKOzdWbwesFqxONTyY8Fe7G4A+PIFbJEkP0pIVeJijvkfz5g3rI4vCJwBFT1AXVGllZVZDfoI2cii0K1zyhKTcvV6V6RqjUa2SRAMc5pW98fcYw2wqDpsWR5QpC4LPwlo0npMfriBWbURHTf3hs9c1Q38D9CEZYdDSJ7pvSfwikZUuJ3781+0rBXQP2IU5ozyAbRcI5S9niy9elIbyaXQTMripVrNNmzWLt4rIuhZnjqZeEskAwxkk5+jlYW9PvMfyTsfbkoUcmtyHVheF0VFr1VnMKKXe5P8QfVKwUAWLXHImPoGc4cApvmGmgs345X+dt5au8Zli4+09hKnTz/u1t+pUuh5RIf7i41xkpHWg8PSpYm4YKVBBxZywFFz8s/nzQSkJCCgO+I5rxRWK9MoCC65h6I9vXdbtDjrikFCAGFLozADM39kwrg0HQjrPfXY8WY4eMFX0TcDgRuIUP/4t5faemxyawkOzH3DFL
 replicas:
-  website: 2
+  backend: 2
+  website: 3
+  lapis: 1
 podScheduling:
   podPriorityValue: 1000
 runDevelopmentS3: false
@@ -117,7 +119,8 @@ defaultResources:
     memory: "1Gi"
     cpu: "1000m"
 resources:
-  # Staging must never get more resources than production.yaml (checked in CI by scripts/check_staging_resources.py)
+  # Memory requests/limits must equal production.yaml; CPU must not exceed it
+  # (checked in CI by .github/scripts/check_staging_resources.py)
   backend:
     requests:
       memory: "1Gi"
@@ -130,6 +133,25 @@ resources:
       cpu: "10m"
     limits:
       memory: "10Gi"
+  ena-submission-list-cronjob:
+    requests:
+      memory: "80Mi"
+      cpu: "10m"
+    limits:
+      memory: "10Gi"
+  ingest:
+    requests:
+      memory: "1Gi"
+      cpu: "20m"
+    limits:
+      cpu: "1000m"
+      memory: "10Gi"
+  keycloak:
+    requests:
+      memory: "1500Mi"
+      cpu: "20m"
+    limits:
+      memory: "3Gi"
   lapis:
     requests:
       memory: "220Mi"
@@ -144,21 +166,27 @@ resources:
       memory: "3Gi"
   silo:
     requests:
-      memory: "200Mi"
+      memory: "2Gi"
       cpu: "20m"
     limits:
       memory: "2Gi"
+  silo-importer:
+    requests:
+      memory: "20Mi"
+      cpu: "20m"
+    limits:
+      memory: "10Gi"
   website:
     requests:
-      memory: "200Mi"
+      memory: "1Gi"
       cpu: "100m"
     limits:
-      memory: "2Gi"
+      memory: "5Gi"
   organismSpecific:
     dengue:
       silo:
         requests:
-          memory: "200Mi"
+          memory: "3Gi"
           cpu: "20m"
         limits:
           memory: "3Gi"
@@ -171,7 +199,7 @@ resources:
           memory: "2Gi"
       silo:
         requests:
-          memory: "200Mi"
+          memory: "1Gi"
           cpu: "20m"
         limits:
           memory: "1Gi"
@@ -184,26 +212,26 @@ resources:
           memory: "2Gi"
       silo:
         requests:
-          memory: "200Mi"
+          memory: "1Gi"
           cpu: "20m"
         limits:
           memory: "1Gi"
     mpox:
       lapis:
         requests:
-          memory: "220Mi"
+          memory: "3Gi"
           cpu: "100m"
         limits:
           memory: "3Gi"
       silo:
         requests:
-          memory: "200Mi"
+          memory: "15Gi"
           cpu: "20m"
         limits:
           memory: "15Gi"
       silo-importer:
         requests:
-          memory: "20Mi"
+          memory: "3Gi"
           cpu: "20m"
         limits:
           memory: "3Gi"
@@ -216,7 +244,7 @@ resources:
           memory: "2Gi"
       silo:
         requests:
-          memory: "200Mi"
+          memory: "1Gi"
           cpu: "20m"
         limits:
           memory: "1Gi"
