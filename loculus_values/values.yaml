@@ -13,6 +13,8 @@ issuesEmail: bug@pathoplexus.org
 runDevelopmentKeycloakDatabase: true
 runDevelopmentS3: true
 traefikVersion: 3
+lapisShim:
+  enabled: true
 images:
   deaconIndex:
     repository: "ghcr.io/loculus-project/deacon-index"
