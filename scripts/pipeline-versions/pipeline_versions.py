@@ -554,8 +554,8 @@ def plan_bump(
     if len(org.versions) > 1 and mode != "expand":
         raise Problem(
             f"{org_name}: stacking a third version needs --mode expand (or --expand-organisms "
-            f"{org_name}), not --mode {mode}: prune could not collapse the result, because a "
-            f"{mode} entry depends on an entry prune removes"
+            f"{org_name}), not --mode {mode}: prune could not collapse the result, because the "
+            f"new {mode} entry would depend on an entry prune removes"
         )
 
     new_version = org.max_version + 1
