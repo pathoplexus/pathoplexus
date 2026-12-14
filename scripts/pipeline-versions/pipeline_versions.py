@@ -521,8 +521,7 @@ def _scalar_seqs(lines: list[str], start: int, end: int) -> list[ScalarSeq]:
 DEFAULT_BUMP_REPLICAS = 3
 # What bump writes as a lineage hierarchy URL when the one it would copy does not cover the
 # new entry's datasets. A plain scalar keeps the YAML valid, cannot be mistaken for a real
-# value, and greps; check fails on it. The reason goes in a comment on the same line, so
-# replacing the line with a URL removes both and nothing is left to go stale.
+# value, and greps. check fails on it. bump prints the details and writes nothing else.
 LINEAGE_TODO = "__LINEAGE_HIERARCHY_TODO__"
 # Duplicating a short list is clearer than an alias; only long ones earn an anchor.
 DEFAULT_ANCHOR_THRESHOLD = 5
@@ -548,9 +547,9 @@ def plan_bump(
             f"{org_name} runs {running}: prune first once {org.max_version} has finished "
             f"reprocessing (or pass --allow-triple-versions to stack another version on purpose)"
         )
-    # Stacked on purpose: only a self-contained expand entry. An inherit entry merges the
-    # anchor of an entry prune would remove, and prune cannot re-point that merge key, so
-    # the three versions could never be collapsed again.
+    # A version stacked on purpose must be a self-contained expand entry. An inherit entry
+    # merges the anchor of an entry that prune would remove. prune cannot re-point that
+    # merge key and could never collapse the three versions again.
     if len(org.versions) > 1 and mode != "expand":
         raise Problem(
             f"{org_name}: stacking a third version needs --mode expand (or --expand-organisms "
@@ -910,11 +909,11 @@ def plan_lineage_todo(doc: Doc, organisms: list[str]) -> tuple[list[Edit], list[
 
     `doc` is the already-bumped document. For each organism, only its highest version is
     checked -- the entry the bump added, with whatever dataset tags it now carries. Where
-    the copied hierarchy misses lineages those datasets can assign, the URL becomes the
-    placeholder with an inline comment naming what is missing, so check fails until someone
-    publishes a hierarchy that covers them. Returns (edits, notes, errors); a coverage
-    check that could not run keeps the URL, and its errors are returned for the caller to
-    report even when the post-write check is skipped.
+    the copied hierarchy misses lineages those datasets can assign, the URL becomes the bare
+    placeholder and the note says what is missing. check fails until someone publishes a
+    hierarchy that covers them. Returns (edits, notes, errors). A coverage check that could
+    not run keeps the URL, and its errors go back to the caller, which reports them even
+    when the post-write check is skipped.
     """
     lineage_orgs = [o for o in organisms if doc.organisms[o].lineage_systems]
     newest = {o: doc.organisms[o].max_version for o in lineage_orgs}
@@ -933,20 +932,13 @@ def plan_lineage_todo(doc: Doc, organisms: list[str]) -> tuple[list[Edit], list[
             continue
         done.add((unit.system, unit.version))
         line, url = doc.lineage[unit.system][unit.version]
-        tags = ", ".join(sorted({t[2] for t in unit.trees}))
-        datasets = ", ".join(sorted({t[1] for t in unit.trees}))
         edits.append(
             Edit(
                 line,
                 line + 1,
-                [
-                    f"    {unit.version}: {LINEAGE_TODO}  # {url} does not define {len(missing)} "
-                    f"lineage(s) that version {unit.version} can assign with {datasets} at {tags}: "
-                    f"{_examples(missing)}. Replace this value with a hierarchy that covers them."
-                ],
-                f"{unit.organism}: lineageSystemDefinitions.{unit.system}.{unit.version} set to "
-                f"{LINEAGE_TODO}: the copied hierarchy misses {len(missing)} lineage(s) the new "
-                f"datasets can assign ({_examples(missing, 3)})",
+                [f"    {unit.version}: {LINEAGE_TODO}"],
+                f"{unit.system}.{unit.version}: lineage hierarchy URL not set. {url} misses "
+                f"{len(missing)} lineage(s), e.g. {_examples(missing, 3)}",
             )
         )
     return edits, notes, errors
@@ -1355,11 +1347,7 @@ def run_check(
                 elif block[v][1] == LINEAGE_TODO:
                     # bump writes this when the copied hierarchy does not cover the new
                     # entry's datasets; SILO would fail to fetch it.
-                    errors.append(
-                        f"{name}: lineageSystemDefinitions.{system}.{v} is a {LINEAGE_TODO} "
-                        f"placeholder, not a URL. Publish a hierarchy that covers version {v}'s "
-                        f"datasets and put its URL there; the comment on that line lists what is missing."
-                    )
+                    errors.append(f"{system}.{v}: lineage hierarchy URL not set ({LINEAGE_TODO})")
             for v in sorted(block):
                 if v not in org.versions:
                     warnings.append(
@@ -2297,9 +2285,9 @@ def _emit(
         doc.path.write_text(text)
         print(f"\nwrote {doc.path}")
 
-    # The full check by default, over the organisms this run touched: --update-datasets
-    # changes tags, and a hand edit after an expand bump changes anything, so "copied
-    # verbatim" is no guarantee. A dry run checks the result it would have written.
+    # The full check runs by default over the organisms this run touched. "Copied verbatim"
+    # is no guarantee because --update-datasets changes tags and a hand edit after an expand
+    # bump can change anything. A dry run checks the result it would have written.
     if skip_check:
         print("not checked (--skip-check): run `check` before committing")
         for msg in known_problems or []:
@@ -2543,7 +2531,7 @@ def main(argv: list[str] | None = None) -> int:
                 # Must fail even under --skip-check: the result is known to be unverified
                 # or known to need a hierarchy that does not exist yet.
                 bump_problems = todo_errors + [
-                    f"{e.note.split(':', 1)[0]}: lineage hierarchy {LINEAGE_TODO} written" for e in todo
+                    f"{e.note.split(':', 1)[0]}: lineage hierarchy URL not set ({LINEAGE_TODO})" for e in todo
                 ]
 
         if not edits and not notes:

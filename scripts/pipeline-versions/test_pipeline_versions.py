@@ -193,7 +193,7 @@ def test_bump_names_a_new_anchor_after_its_organism(work):
 def test_bump_qualifies_an_anchor_name_already_taken_within_the_organism(work):
     """mpox mid-bump: entry 27 already holds `mpoxPreprocessing`, so entry 28 needs
     a distinct name. The suffix is temporary -- prune removes the entry carrying it.
-    bump no longer stacks an inherit entry, so this calls the helper directly."""
+    This calls the helper directly because bump no longer stacks an inherit entry."""
     doc = pv.load(work)
     target = doc.organisms["mpox"].items[1]
     anchor, edits = pv._ensure_anchor(doc, "mpox", target)
@@ -224,8 +224,8 @@ def test_bumped_entry_inherits_the_full_config(work, org):
     rendered chart, which needs helm. It is precisely what the incident violated.
     """
     before = yaml.safe_load(work.read_text())["organisms"][org]["preprocessing"]
-    # mpox is mid-bump in BASE, so stacking a third version is the only way to cover it.
-    # Stacking a third version is expand-only, so mpox is bumped that way.
+    # mpox is mid-bump in BASE. Stacking a third version is the only way to cover it, and
+    # stacking is expand-only.
     multi = ["--mode", "expand"] if len(pv.load(work).organisms[org].versions) > 1 else []
     if _run(work, "bump", "--organisms", org, "--allow-triple-versions", *multi) != 0:
         pytest.skip(f"{org}: bump not applicable")
@@ -1676,7 +1676,7 @@ def test_allow_triple_versions_stacks_on_purpose(work):
 
 @pytest.mark.parametrize("mode", ["inherit", "append"])
 def test_stacking_a_third_version_is_expand_only(work, capsys, mode):
-    """An inherit entry merges an anchor on an entry prune removes, so prune could never
+    """An inherit entry merges an anchor on an entry that prune removes. prune could never
     collapse the three versions again."""
     before = work.read_text()
     assert _run(work, "bump", "--organisms", "mpox", "--mode", mode, "--allow-triple-versions") == 1
@@ -1730,27 +1730,23 @@ def test_bump_writes_a_todo_when_the_copied_hierarchy_misses_lineages(tmp_path, 
     path, rc = _bump_cov(tmp_path, "--update-datasets")
     assert rc == 1  # the post-write check fails on the TODO
     text = path.read_text()
-    line = next(ln for ln in text.splitlines() if ln.startswith("    32: "))
-    value, comment = line.split("  # ", 1)
-    assert value == f"    32: {pv.LINEAGE_TODO}"
-    assert "does not define 1 lineage(s) that version 32 can assign" in comment
-    assert "ZZ-NEW" in comment and "S9" in comment and "S-31.yaml" in comment
-    assert "# " not in text.split("lineageSystemDefinitions:")[1].split("defaultOrganismConfig")[0].replace(
-        line, ""
+    # The bare placeholder and nothing else: no comment on or above the line.
+    block = text.split("lineageSystemDefinitions:")[1].split("defaultOrganismConfig")[0]
+    assert block == f"\n  covS:\n    31: https://example.invalid/S-31.yaml\n    32: {pv.LINEAGE_TODO}\n"
+    captured = capsys.readouterr()
+    # The details go to the terminal, on one line.
+    assert (
+        "covS.32: lineage hierarchy URL not set. "
+        "https://example.invalid/S-31.yaml misses 1 lineage(s), e.g. S9" in captured.out
     )
-    assert yaml.safe_load(text)["lineageSystemDefinitions"]["covS"] == {
-        31: "https://example.invalid/S-31.yaml",
-        32: pv.LINEAGE_TODO,
-    }
-    err = capsys.readouterr().err
-    assert f"lineageSystemDefinitions.covS.32 is a {pv.LINEAGE_TODO} placeholder" in err
-    assert "the written file FAILS check" in err
+    assert f"covS.32: lineage hierarchy URL not set ({pv.LINEAGE_TODO})" in captured.err
+    assert "the written file FAILS check" in captured.err
 
 
 def test_check_rejects_a_todo_offline(tmp_path):
-    """The placeholder is a structural error, so even a check with every remote part
-    skipped must not pass it."""
-    text = COVERAGE_ONE.replace("31: https://example.invalid/S-31.yaml", f"31: {pv.LINEAGE_TODO}  # why")
+    """The placeholder is a structural error. Even a check with every remote part skipped
+    must not pass it."""
+    text = COVERAGE_ONE.replace("31: https://example.invalid/S-31.yaml", f"31: {pv.LINEAGE_TODO}")
     assert _run(_coverage(tmp_path, text, "todo.yaml"), "check", *OFFLINE) == 1
 
 
@@ -1794,8 +1790,8 @@ def test_prune_runs_the_full_check_after_writing(tmp_path, fake_datasets, monkey
 def test_bump_skip_check_still_fails_when_it_wrote_a_todo(tmp_path, fake_datasets, capsys):
     path, rc = _bump_cov(tmp_path, "--update-datasets", "--skip-check")
     assert rc == 1
-    assert f"    32: {pv.LINEAGE_TODO}  # " in path.read_text()
-    assert f"lineage hierarchy {pv.LINEAGE_TODO} written" in capsys.readouterr().err
+    assert f"    32: {pv.LINEAGE_TODO}\n" in path.read_text()
+    assert f"covS.32: lineage hierarchy URL not set ({pv.LINEAGE_TODO})" in capsys.readouterr().err
 
 
 def test_bump_skip_check_still_fails_when_coverage_could_not_run(tmp_path, monkeypatch, capsys):
@@ -1812,14 +1808,14 @@ def test_bump_skip_check_still_fails_when_coverage_could_not_run(tmp_path, monke
 
 
 def test_bump_refuses_while_the_current_hierarchy_is_a_todo(tmp_path, capsys):
-    text = COVERAGE_ONE.replace("31: https://example.invalid/S-31.yaml", f"31: {pv.LINEAGE_TODO}  # why")
+    text = COVERAGE_ONE.replace("31: https://example.invalid/S-31.yaml", f"31: {pv.LINEAGE_TODO}")
     path = _coverage(tmp_path, text, "ontodo.yaml")
     assert _run(path, "bump", "--expand-organisms", "cov") == 1
     assert f"covS.31 is still {pv.LINEAGE_TODO}" in capsys.readouterr().err
 
 
-def test_replacing_the_placeholder_line_leaves_nothing_behind(tmp_path, fake_datasets, capsys):
-    """The reason sits on the placeholder's own line, so filling in a URL removes it."""
+def test_replacing_the_placeholder_leaves_nothing_behind(tmp_path, fake_datasets, capsys):
+    """bump writes only the placeholder. Filling in a URL leaves a normal key."""
     path, _rc = _bump_cov(tmp_path, "--update-datasets", "--skip-check")
     lines = path.read_text().split("\n")
     lines = [
