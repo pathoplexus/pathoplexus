@@ -2292,7 +2292,6 @@ organisms:
           <<: *preprocessingConfigFile
           segment_classification_method: "minimizer"
           minimizer_url: "https://loculus-project.github.io/nextclade-sort-minimizers/data/dengue/minimizer.json"
-          # TODO(https://github.com/loculus-project/loculus/issues/5673)
           scientific_name: "Dengue virus"
           molecule_type: "genomic RNA"
           segments:
