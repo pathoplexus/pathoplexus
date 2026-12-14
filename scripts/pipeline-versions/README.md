@@ -29,7 +29,7 @@ schema let through:
 - an entry with no segments, a segment with no references, a reference with no dataset name or
   no genes — each makes preprocessing quietly do less
 - a `lineageSystemDefinitions` system or version key missing for a declared version, which only
-  fails inside the SILO importer at runtime, or still holding bump's `TODO` placeholder
+  fails inside the SILO importer at runtime, or still holding bump's `__LINEAGE_HIERARCHY_TODO__` placeholder
 - `configFile` keys the preprocessing pipeline's own model rejects or would silently drop
   (unknown keys such as a stray `taxon_id`, misspellings, wrong types, bad enum values)
 - a nextclade dataset or tag that does not exist on its server, and a lineage hierarchy URL that
@@ -42,7 +42,7 @@ schema let through:
 **bump** — start from one version per organism; if the previous bump has finished
 reprocessing, prune first (bump refuses an organism that already runs two). bump reuses the
 previous version's lineage hierarchy URL, checks it against the new datasets, and writes a
-`TODO` in its place if it no longer covers them. Then it runs `check`.
+`__LINEAGE_HIERARCHY_TODO__` placeholder in its place if it no longer covers them. Then it runs `check`.
 
 **prune** — once the new version has finished reprocessing (the backend has promoted it),
 remove the superseded one. Then it runs `check`.
@@ -124,20 +124,20 @@ Override with `--replicas N`.
 Every bump gives the new version the previous version's lineage hierarchy URL, then checks it
 straight away against the new entry's datasets -- the tags it carries after
 `--update-datasets`. If the hierarchy still defines every lineage those datasets can assign, the
-URL stays. If not, bump writes a placeholder instead, with a comment naming what is missing:
+URL stays. If not, bump writes a placeholder instead, with a comment on the same line naming
+what is missing:
 
 ```yaml
   dengue:
     34: https://pathoplexus.github.io/.../dengue/all/2025-09-09--12-13-13Z/lineages.yaml
-    # TODO: https://pathoplexus.github.io/.../2025-09-09--12-13-13Z/lineages.yaml does not define 23 lineage(s) that version 35 can assign with community/v-gen-lab/dengue/denv1, ... at 2026-10-06--17-37-18Z: 1V_A.1, 1V_A.2, ... (+15 more). Replace TODO below with a hierarchy that covers them.
-    35: TODO
+    35: __LINEAGE_HIERARCHY_TODO__  # https://pathoplexus.github.io/.../2025-09-09--12-13-13Z/lineages.yaml does not define 23 lineage(s) that version 35 can assign with community/v-gen-lab/dengue/denv1, ... at 2026-10-06--17-37-18Z: 1V_A.1, 1V_A.2, ... (+15 more). Replace this value with a hierarchy that covers them.
 ```
 
-`check` fails on `TODO` until it is replaced by the URL of a hierarchy that covers them (and the
-comment removed; check warns if the comment is left behind). With `--skip-remote-checks` bump
-keeps the copied URL unchecked and says so. A TODO written, or a coverage check that could not
+`check` fails on the placeholder until the line is replaced by the URL of a hierarchy that covers
+them. Replacing the line also removes the reason. With `--skip-remote-checks` bump keeps
+the copied URL unchecked and says so. A placeholder written, or a coverage check that could not
 reach its trees, fails the run even with `--skip-check`. bump refuses while the current version's
-URL is still `TODO`.
+value is still the placeholder.
 
 Long scalar lists — mpox's ~175 gene names — are aliased rather than duplicated once they
 exceed `--anchor-threshold` lines (default 5). Short lists are duplicated.

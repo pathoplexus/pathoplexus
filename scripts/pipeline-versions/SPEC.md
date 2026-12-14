@@ -238,14 +238,16 @@ Requirements:
 - **All modes** add `lineageSystemDefinitions[system][new] = <URL of the current highest
   version>` for every lineage system the organism references, then check that hierarchy
   against the new entry's datasets (assertion 11, for the new version only). If it misses any
-  lineage they can assign, the value becomes the placeholder `TODO`, preceded by a comment with
-  the copied URL, the count, the datasets and tags, and up to 8 example names. A plain scalar
-  keeps the YAML valid; assertion 5 fails on it, and check warns about a `# TODO:` comment left
-  above a key that has a URL again. With `--skip-remote-checks` the URL is kept unchecked; if
-  the coverage check could not run, it is kept and the run fails with the reason. A TODO written
-  or a coverage check that could not run fails the run **even under `--skip-check`** (which skips
-  only the post-write check, not this one). bump refuses while the current highest key is still
-  `TODO`.
+  lineage they can assign, the value becomes the placeholder `__LINEAGE_HIERARCHY_TODO__`, with
+  a comment **on the same line** giving the copied URL, the count, the datasets and tags, and up
+  to 8 example names. A plain scalar keeps the YAML valid, cannot be mistaken for a real value
+  and greps; assertion 5 fails on it. Keeping the reason on the placeholder's line means
+  replacing that line with a URL removes both -- a comment on its own line would outlive the
+  placeholder. Lineage key lines may therefore carry an inline comment. With
+  `--skip-remote-checks` the URL is kept unchecked; if the coverage check could not run, it is
+  kept and the run fails with the reason. A placeholder written or a coverage check that could
+  not run fails the run **even under `--skip-check`** (which skips only the post-write check, not
+  this one). bump refuses while the current highest key still holds the placeholder.
 - The new entry is **appended after the current highest**, never inserted (§1.2). `--replicas`
   defaults to 3.
 
@@ -328,7 +330,7 @@ operate on the **resolved** (merge-key-expanded) view.
 | 3 | every entry has non-empty `segments`, every segment non-empty `references`, and every reference a `nextclade_dataset_name` and non-empty `genes` (unless `--allow-empty-segments`) | error |
 | 4 | an organism's flattened versions are in ascending order | error |
 | 4a | an organism declares at most two distinct versions | error (warning with `--allow-triple-versions`) |
-| 5 | every referenced lineage system exists, and every declared version has a key under it whose value is not the `TODO` placeholder | error |
+| 5 | every referenced lineage system exists, and every declared version has a key under it whose value is not bump's `__LINEAGE_HIERARCHY_TODO__` placeholder | error |
 | 6 | no lineage key for a version no entry uses | warning |
 | 8 | every dataset reference pins a `nextclade_dataset_tag` | warning |
 | 8a | every preprocessing entry key appears in the chart's `values.schema.json` | error |

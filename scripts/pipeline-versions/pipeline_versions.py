@@ -376,7 +376,7 @@ def _locate_lineage(lines: list[str]) -> dict[str, dict[int, tuple[int, str]]]:
         if m := re.match(r"^  ([a-zA-Z0-9_-]+):\s*$", line):
             system = m.group(1)
             entries[system] = {}
-        elif system and (m := re.match(r"^    (\d+):\s*(\S+)\s*$", line)):
+        elif system and (m := re.match(r"^    (\d+):\s*(\S+)\s*(?:#.*)?$", line)):
             entries[system][int(m.group(1))] = (j, m.group(2))
     return entries
 
@@ -520,8 +520,10 @@ def _scalar_seqs(lines: list[str], start: int, end: int) -> list[ScalarSeq]:
 
 DEFAULT_BUMP_REPLICAS = 3
 # What bump writes as a lineage hierarchy URL when the one it would copy does not cover the
-# new entry's datasets. A plain scalar keeps the YAML valid; check fails on it.
-LINEAGE_TODO = "TODO"
+# new entry's datasets. A plain scalar keeps the YAML valid, cannot be mistaken for a real
+# value, and greps; check fails on it. The reason goes in a comment on the same line, so
+# replacing the line with a URL removes both and nothing is left to go stale.
+LINEAGE_TODO = "__LINEAGE_HIERARCHY_TODO__"
 # Duplicating a short list is clearer than an alias; only long ones earn an anchor.
 DEFAULT_ANCHOR_THRESHOLD = 5
 
@@ -900,7 +902,7 @@ def plan_lineage_todo(doc: Doc, organisms: list[str]) -> tuple[list[Edit], list[
     `doc` is the already-bumped document. For each organism, only its highest version is
     checked -- the entry the bump added, with whatever dataset tags it now carries. Where
     the copied hierarchy misses lineages those datasets can assign, the URL becomes the
-    TODO placeholder with a comment naming what is missing, so check fails until someone
+    placeholder with an inline comment naming what is missing, so check fails until someone
     publishes a hierarchy that covers them. Returns (edits, notes, errors); a coverage
     check that could not run keeps the URL, and its errors are returned for the caller to
     report even when the post-write check is skipped.
@@ -929,10 +931,9 @@ def plan_lineage_todo(doc: Doc, organisms: list[str]) -> tuple[list[Edit], list[
                 line,
                 line + 1,
                 [
-                    f"    # TODO: {url} does not define {len(missing)} lineage(s) that version "
-                    f"{unit.version} can assign with {datasets} at {tags}: {_examples(missing)}. "
-                    f"Replace {LINEAGE_TODO} below with a hierarchy that covers them.",
-                    f"    {unit.version}: {LINEAGE_TODO}",
+                    f"    {unit.version}: {LINEAGE_TODO}  # {url} does not define {len(missing)} "
+                    f"lineage(s) that version {unit.version} can assign with {datasets} at {tags}: "
+                    f"{_examples(missing)}. Replace this value with a hierarchy that covers them."
                 ],
                 f"{unit.organism}: lineageSystemDefinitions.{unit.system}.{unit.version} set to "
                 f"{LINEAGE_TODO}: the copied hierarchy misses {len(missing)} lineage(s) the new "
@@ -1348,7 +1349,7 @@ def run_check(
                     errors.append(
                         f"{name}: lineageSystemDefinitions.{system}.{v} is a {LINEAGE_TODO} "
                         f"placeholder, not a URL. Publish a hierarchy that covers version {v}'s "
-                        f"datasets and put its URL there; the comment above it lists what is missing."
+                        f"datasets and put its URL there; the comment on that line lists what is missing."
                     )
             for v in sorted(block):
                 if v not in org.versions:
@@ -1423,18 +1424,6 @@ def run_check(
         errors += coverage_errors
         warnings += coverage_warnings
 
-    # A `# TODO:` that bump wrote above a placeholder is stale once the placeholder is gone.
-    selected_systems = {s for name in organisms for s in doc.organisms[name].lineage_systems}
-    for system, keys in doc.lineage.items():
-        if system not in selected_systems:
-            continue
-        for v, (line, url) in keys.items():
-            above = doc.lines[line - 1].strip() if line else ""
-            if above.startswith("# TODO:") and url != LINEAGE_TODO:
-                warnings.append(
-                    f"lineageSystemDefinitions.{system}.{v} has a URL but still carries bump's "
-                    f"# TODO: comment above it; delete the comment."
-                )
     errors = list(dict.fromkeys(errors))  # one dead server would otherwise repeat per reference
     if verbosity >= 2:
         for note in infos:
