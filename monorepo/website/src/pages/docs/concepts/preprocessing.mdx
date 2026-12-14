@@ -39,4 +39,4 @@ Metadata is rejected if a value required for the organism is missing, or is not 
 
 A raw reads file is rejected if it poses a risk to privacy, for example if it contains an excessive number of reads that are likely to be human. See [Uploading raw reads](/docs/how-to/upload-raw-reads#dehosting-host-read-removal) for submitter guidance on removing host reads before submission.
 
-{/* TODO(dev): Anything else we should link to or cover here regarding processing/checking of raw-reads that's not covered in the main how-to docs page? */}
+We validate the format of FASTQ and BAM files using ENA's [readtools](https://github.com/loculus-project/readtools) validator. For BAM files, we additionally require primary reads to not be hard-clipped.
