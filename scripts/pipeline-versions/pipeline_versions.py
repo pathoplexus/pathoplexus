@@ -519,6 +519,9 @@ def _scalar_seqs(lines: list[str], start: int, end: int) -> list[ScalarSeq]:
 
 
 DEFAULT_BUMP_REPLICAS = 3
+# What bump writes as a lineage hierarchy URL when the one it would copy does not cover the
+# new entry's datasets. A plain scalar keeps the YAML valid; check fails on it.
+LINEAGE_TODO = "TODO"
 # Duplicating a short list is clearer than an alias; only long ones earn an anchor.
 DEFAULT_ANCHOR_THRESHOLD = 5
 
@@ -864,6 +867,49 @@ def _plan_lineage_bump(doc: Doc, org: Organism, new_version: int) -> list[Edit]:
             )
         )
     return edits
+
+
+def plan_lineage_todo(doc: Doc, organisms: list[str]) -> tuple[list[Edit], list[str]]:
+    """After a bump: replace a copied hierarchy URL that does not cover the new entry.
+
+    `doc` is the already-bumped document. For each organism, only its highest version is
+    checked -- the entry the bump added, with whatever dataset tags it now carries. Where
+    the copied hierarchy misses lineages those datasets can assign, the URL becomes the
+    TODO placeholder with a comment naming what is missing, so check fails until someone
+    publishes a hierarchy that covers them. Returns (edits, notes); a coverage check that
+    could not run keeps the URL and says so, and the post-write check reports it.
+    """
+    lineage_orgs = [o for o in organisms if doc.organisms[o].lineage_systems]
+    newest = {o: doc.organisms[o].max_version for o in lineage_orgs}
+    gaps, errors, _warnings = _coverage_gaps(doc, lineage_orgs, newest)
+    edits: list[Edit] = []
+    notes = [f"lineage coverage of the new version not checked, URL kept: {e}" for e in errors]
+    for unit, missing in gaps:
+        if not missing:
+            notes.append(
+                f"{unit.organism}: lineageSystemDefinitions.{unit.system}.{unit.version} covers "
+                f"the new entry's datasets; URL kept"
+            )
+            continue
+        line, url = doc.lineage[unit.system][unit.version]
+        tags = ", ".join(sorted({t[2] for t in unit.trees}))
+        datasets = ", ".join(sorted({t[1] for t in unit.trees}))
+        edits.append(
+            Edit(
+                line,
+                line + 1,
+                [
+                    f"    # TODO: {url} does not define {len(missing)} lineage(s) that version "
+                    f"{unit.version} can assign with {datasets} at {tags}: {_examples(missing)}. "
+                    f"Replace {LINEAGE_TODO} below with a hierarchy that covers them.",
+                    f"    {unit.version}: {LINEAGE_TODO}",
+                ],
+                f"{unit.organism}: lineageSystemDefinitions.{unit.system}.{unit.version} set to "
+                f"{LINEAGE_TODO}: the copied hierarchy misses {len(missing)} lineage(s) the new "
+                f"datasets can assign ({_examples(missing, 3)})",
+            )
+        )
+    return edits, notes
 
 
 def _all_anchors(doc: Doc) -> set[str]:
@@ -1257,6 +1303,14 @@ def run_check(
                     errors.append(
                         f"{name}: lineageSystemDefinitions.{system} has no entry for pipeline version {v}."
                     )
+                elif block[v][1] == LINEAGE_TODO:
+                    # bump writes this when the copied hierarchy does not cover the new
+                    # entry's datasets; SILO would fail to fetch it.
+                    errors.append(
+                        f"{name}: lineageSystemDefinitions.{system}.{v} is a {LINEAGE_TODO} "
+                        f"placeholder, not a URL. Publish a hierarchy that covers version {v}'s "
+                        f"datasets and put its URL there; the comment above it lists what is missing."
+                    )
             for v in sorted(block):
                 if v not in org.versions:
                     warnings.append(
@@ -1546,7 +1600,8 @@ def _verify_remote(doc: Doc, organisms: list[str]) -> tuple[list[str], list[str]
     for name in organisms:
         for system in doc.organisms[name].lineage_systems:
             for version, (_line, url) in sorted(doc.lineage.get(system, {}).items()):
-                where.setdefault(url, (name, system, version))
+                if url != LINEAGE_TODO:  # reported by check 5, nothing to fetch
+                    where.setdefault(url, (name, system, version))
 
     def head(url: str) -> int:
         return requests.head(url, timeout=30, allow_redirects=True).status_code
@@ -1805,7 +1860,8 @@ def _coverage_units(doc: Doc, organisms: list[str]) -> tuple[list[_CoverageUnit]
 
                 for version in _vlist(entry):
                     located = doc.lineage.get(fld.system, {}).get(version)
-                    if trees and located:  # a missing hierarchy key is already an error
+                    # A missing key or a TODO placeholder is already an error (check 5).
+                    if trees and located and located[1] != LINEAGE_TODO:
                         units.append(_CoverageUnit(name, fld.system, version, located[1], tuple(trees)))
     return units, errors, warnings
 
@@ -2121,6 +2177,10 @@ def _emit(
     cmd: str,
     ignore_dataset_tags: bool = False,
     allow_removed_keys: bool = False,
+    skip_check: bool = False,
+    skip_model_check: bool = False,
+    skip_remote_checks: bool = False,
+    loculus: Path | None = None,
 ) -> int:
     if not notes:
         print("nothing to do")
@@ -2157,25 +2217,30 @@ def _emit(
         return 1
 
     if dry_run:
-        print("\n(dry run -- no changes written; verification passed)")
+        print("\n(dry run -- no changes written)")
+    else:
+        doc.path.write_text(text)
+        print(f"\nwrote {doc.path}")
+
+    # The full check by default, over the organisms this run touched: --update-datasets
+    # changes tags, and a hand edit after an expand bump changes anything, so "copied
+    # verbatim" is no guarantee. A dry run checks the result it would have written.
+    if skip_check:
+        print("not checked (--skip-check): run `check` before committing")
         return 0
-
-    doc.path.write_text(text)
-    print(f"\nwrote {doc.path}")
-
-    # Structural invariants only: bump and prune copy existing config verbatim, so they
-    # cannot introduce an unknown key or a dataset that does not exist, and neither
-    # command should need the network to write a file.
+    print()
     rc = run_check(
-        load(doc.path),
-        sorted(doc.organisms),
+        after,
+        organisms,
         allow_empty_segments=False,
-        skip_model_check=True,
-        skip_remote_checks=True,
+        loculus=loculus,
+        skip_model_check=skip_model_check,
+        skip_remote_checks=skip_remote_checks,
         allow_removed_keys=allow_removed_keys,
     )
     if rc:
-        print("\nthe written file FAILS check -- review the diff above", file=sys.stderr)
+        what = "the result would FAIL" if dry_run else "the written file FAILS"
+        print(f"\n{what} check -- see the errors above", file=sys.stderr)
     return rc
 
 
@@ -2191,6 +2256,31 @@ def main(argv: list[str] | None = None) -> int:
 
     def common(sp):
         sp.add_argument("--organisms", help="comma-separated; default: all")
+
+    def skips(sp, post_write: bool):
+        sp.add_argument(
+            "--skip-model-check",
+            action="store_true",
+            help="do not validate configFile against the preprocessing pipeline's model",
+        )
+        sp.add_argument(
+            "--skip-remote-checks",
+            action="store_true",
+            help="do not verify that nextclade datasets and lineage definition URLs exist, or "
+            "that each lineage hierarchy covers its datasets"
+            + (" (bump then keeps the copied lineage URL unchecked)" if post_write else ""),
+        )
+        if post_write:
+            sp.add_argument(
+                "--skip-check",
+                action="store_true",
+                help="do not run check over the result at all",
+            )
+            sp.add_argument(
+                "--loculus",
+                type=Path,
+                help="path to an existing loculus checkout, for the model check",
+            )
 
     def removed_keys(sp):
         sp.add_argument(
@@ -2247,11 +2337,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     sp.add_argument("--dry-run", action="store_true")
     removed_keys(sp)
+    skips(sp, post_write=True)
 
     sp = sub.add_parser("prune", help="remove superseded pipeline versions")
     common(sp)
     sp.add_argument("--dry-run", action="store_true")
     removed_keys(sp)
+    skips(sp, post_write=True)
 
     sp = sub.add_parser("check", help="assert config invariants (exit 1 on failure)")
     common(sp)
@@ -2265,16 +2357,7 @@ def main(argv: list[str] | None = None) -> int:
         help="path to an existing loculus checkout. By default the pinned commit is "
         "fetched and cached automatically, so this is only needed offline.",
     )
-    sp.add_argument(
-        "--skip-model-check",
-        action="store_true",
-        help="do not validate configFile against the preprocessing pipeline's model",
-    )
-    sp.add_argument(
-        "--skip-remote-checks",
-        action="store_true",
-        help="do not verify that nextclade datasets and lineage definition URLs exist",
-    )
+    skips(sp, post_write=False)
 
     args = p.parse_args(argv)
 
@@ -2345,6 +2428,18 @@ def main(argv: list[str] | None = None) -> int:
                 extra_notes = [e.note for e in sorted(strip, key=lambda e: e.start)]
             notes += extra_notes
 
+        if args.cmd == "bump" and edits:
+            # Check the copied hierarchy against the new entry's datasets now, while the
+            # placeholder can still go into the diff the user is about to read.
+            if args.skip_remote_checks:
+                notes.append("lineage coverage of the new versions not checked (--skip-remote-checks)")
+            else:
+                after = _reload(doc, new_lines)
+                todo, todo_notes = plan_lineage_todo(after, organisms)
+                if todo:
+                    new_lines = apply_edits(after.lines, todo)
+                notes += [e.note for e in todo] + todo_notes
+
         if not edits and not notes:
             print("nothing to do")
             return 0
@@ -2358,6 +2453,10 @@ def main(argv: list[str] | None = None) -> int:
             args.cmd,
             ignore_dataset_tags=getattr(args, "update_datasets", False),
             allow_removed_keys=args.allow_removed_keys,
+            skip_check=args.skip_check,
+            skip_model_check=args.skip_model_check,
+            skip_remote_checks=args.skip_remote_checks,
+            loculus=args.loculus,
         )
 
     except Problem as exc:

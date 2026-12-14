@@ -26,8 +26,10 @@ uv run scripts/pipeline-versions/pipeline_versions.py status
 `--organisms mpox,rsv-a` scopes any command; omitted means all.
 `--dry-run` on `bump`/`prune` runs every check and writes nothing.
 
-Every run prints a diff and a summary of what it did before writing, re-parses the result, and
-re-runs `check` over it.
+Every `bump`/`prune` run prints a diff and a summary of what it did before writing, re-parses
+the result, and then runs the full `check` over the organisms it touched -- network included.
+They take the same `--skip-remote-checks` and `--skip-model-check` as `check`, plus
+`--skip-check` to run no check at all (the output then says so).
 
 `status` columns:
 
@@ -73,6 +75,23 @@ the pipeline default — pass `--allow-removed-keys` to `check` (and to `bump`/`
 
 Replicas for the new entry default to 3 -- more pods clear the reprocessing backlog faster.
 Override with `--replicas N`.
+
+### Lineage definitions
+
+Every bump gives the new version the previous version's lineage hierarchy URL, then checks it
+straight away against the new entry's datasets -- the tags it carries after
+`--update-datasets`. If the hierarchy still defines every lineage those datasets can assign, the
+URL stays. If not, bump writes a placeholder instead, with a comment naming what is missing:
+
+```yaml
+  dengue:
+    34: https://pathoplexus.github.io/.../dengue/all/2025-09-09--12-13-13Z/lineages.yaml
+    # TODO: https://pathoplexus.github.io/.../2025-09-09--12-13-13Z/lineages.yaml does not define 23 lineage(s) that version 35 can assign with community/v-gen-lab/dengue/denv1, ... at 2026-10-06--17-37-18Z: 1V_A.1, 1V_A.2, ... (+15 more). Replace TODO below with a hierarchy that covers them.
+    35: TODO
+```
+
+`check` fails on `TODO` until it is replaced by the URL of a hierarchy that covers them (and the
+comment removed). With `--skip-remote-checks` bump keeps the copied URL unchecked and says so.
 
 Long scalar lists — mpox's ~175 gene names — are aliased rather than duplicated once they
 exceed `--anchor-threshold` lines (default 5). Short lists are duplicated.

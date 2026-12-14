@@ -173,7 +173,9 @@ status [--columns …]                            per organism: versions, replic
                                                 in full. --columns appends others, or `all`
 bump   [--organisms …] [--mode …] [--expand-organisms …] [--update-datasets]
        [--replicas N] [--anchor-threshold N] [--dry-run]
+       [--skip-check | --skip-model-check --skip-remote-checks] [--loculus PATH]
 prune  [--organisms …] [--dry-run]
+       [--skip-check | --skip-model-check --skip-remote-checks] [--loculus PATH]
 check  [--organisms …] [-q|-v] [--allow-empty-segments]
        [--loculus PATH] [--skip-model-check] [--skip-remote-checks]
 ```
@@ -225,7 +227,13 @@ Requirements:
   processing with, which is why there are two. A reference it cannot rewrite -- a flow mapping,
   say -- is reported rather than silently left alone.
 - **All modes** add `lineageSystemDefinitions[system][new] = <URL of the current highest
-  version>` for every lineage system the organism references.
+  version>` for every lineage system the organism references, then check that hierarchy
+  against the new entry's datasets (assertion 11, for the new version only). If it misses any
+  lineage they can assign, the value becomes the placeholder `TODO`, preceded by a comment with
+  the copied URL, the count, the datasets and tags, and up to 8 example names. A plain scalar
+  keeps the YAML valid; assertion 5 fails on it. With `--skip-remote-checks` the URL is kept
+  unchecked, and if the coverage check could not run it is kept and the post-write check
+  reports why.
 - The new entry is **appended after the current highest**, never inserted (§1.2). `--replicas`
   defaults to 3.
 
@@ -284,8 +292,11 @@ model is imported from it), 8c reads each dataset server's `index.json`, 8d HEAD
 fetch that fails is an **error** worded `could not reach …`: a gate that could not check must
 not pass, locally or in CI. `--skip-model-check` and `--skip-remote-checks` disable them, and
 the summary line then names what was skipped -- `OK (skipped: remote checks, model check)` --
-never what did run; `bump` and `prune`
-run neither, since they copy config verbatim and should not need the network to write a file.
+never what did run. `bump` and `prune` run the full `check` over the organisms they touched
+after writing (or, with `--dry-run`, over what they would write), and take the same two skip
+flags plus `--skip-check`, which runs none and says so. "They copy config verbatim" is no reason
+to skip it: `--update-datasets` changes tags, and the lineage hierarchy URL a bump copies may
+not cover them.
 
 **A refusal aborts the whole run.** Every organism's problem is collected and reported, then
 nothing is written at all. Applying the rest would leave a half-done state that is easy not to
@@ -303,7 +314,7 @@ operate on the **resolved** (merge-key-expanded) view.
 | 2 | no entry is missing a `configFile` key that a **lower-version** entry declares | error (warning with `--allow-removed-keys`) |
 | 3 | every entry has non-empty `segments`, every segment non-empty `references`, and every reference a `nextclade_dataset_name` and non-empty `genes` (unless `--allow-empty-segments`) | error |
 | 4 | an organism's flattened versions are in ascending order | error |
-| 5 | every referenced lineage system exists, and every declared version has a key under it | error |
+| 5 | every referenced lineage system exists, and every declared version has a key under it whose value is not the `TODO` placeholder | error |
 | 6 | no lineage key for a version no entry uses | warning |
 | 8 | every dataset reference pins a `nextclade_dataset_tag` | warning |
 | 8a | every preprocessing entry key appears in the chart's `values.schema.json` | error |
@@ -497,7 +508,8 @@ Nothing is written until the prospective result has been re-parsed and checked:
   before.
 
 This is what makes anchor relocation trustworthy — a mis-moved anchor or a dropped nested key
-becomes a refusal instead of a commit. After writing, `check` runs over the result.
+becomes a refusal instead of a commit. After writing, the full `check` runs over the result
+for the organisms touched, unless `--skip-check`.
 
 ### 4.4 Output
 

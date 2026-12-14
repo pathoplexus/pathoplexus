@@ -78,8 +78,14 @@ def loculus() -> Path:
         pytest.skip(f"loculus unavailable ({exc}) and no checkout at {LOCULUS}")
 
 
-def _run(path: Path, *args: str) -> int:
-    return pv.main(["--values", str(path), *args])
+OFFLINE = ("--skip-model-check", "--skip-remote-checks")
+
+
+def _run(path: Path, *args: str, online: bool = False) -> int:
+    """Run the CLI. bump and prune go offline unless `online`: they run the full check
+    after writing, and most tests here are about the edit, not the network."""
+    extra = OFFLINE if args and args[0] in ("bump", "prune") and not online else ()
+    return pv.main(["--values", str(path), *args, *extra])
 
 
 def _versions(path: Path, org: str) -> list[int]:
@@ -215,7 +221,7 @@ def test_bumped_entry_inherits_the_full_config(work, org):
     rendered chart, which needs helm. It is precisely what the incident violated.
     """
     before = yaml.safe_load(work.read_text())["organisms"][org]["preprocessing"]
-    if pv.main(["--values", str(work), "bump", "--organisms", org]) != 0:
+    if _run(work, "bump", "--organisms", org) != 0:
         pytest.skip(f"{org}: bump not applicable")
     entries = yaml.safe_load(work.read_text())["organisms"][org]["preprocessing"]
     assert len(entries) == len(before) + 1
@@ -1251,6 +1257,7 @@ def test_expand_copy_never_redefines_an_anchor(work):
                     org,
                     "--anchor-threshold",
                     "10000",
+                    *OFFLINE,
                 ]
             )
             != 0
@@ -1608,6 +1615,112 @@ def test_coverage_warns_on_an_input_that_is_not_read_from_a_reference_tree(tmp_p
     text = COVERAGE.replace("input: nextclade.clade", "input: someSubmittedField")
     assert _run(_coverage(tmp_path, text, "other.yaml"), "check", "--skip-model-check") == 0
     assert "does not come from a nextclade reference tree" in capsys.readouterr().out
+
+
+# --------------------------------------------------------- bump: lineage hierarchy
+
+# COVERAGE reduced to its v31 entry: one version, hierarchy S-31 covering tag T (S1, S2)
+# but not ZZ-NEW, which also assigns S9.
+_V30_ENTRY = COVERAGE[
+    COVERAGE.index("      - <<: *preprocessing\n") : COVERAGE.rindex("      - <<: *preprocessing\n")
+]
+COVERAGE_ONE = COVERAGE.replace("    30: https://example.invalid/S-30.yaml\n", "").replace(_V30_ENTRY, "")
+
+
+def _bump_cov(tmp_path: Path, *args: str) -> tuple[Path, int]:
+    path = _coverage(tmp_path, COVERAGE_ONE, "one.yaml")
+    rc = _run(path, "bump", "--expand-organisms", "cov", "--skip-model-check", *args, online=True)
+    return path, rc
+
+
+def test_bump_keeps_a_lineage_url_that_covers_the_new_datasets(tmp_path, fake_datasets, capsys):
+    path, rc = _bump_cov(tmp_path)
+    assert rc == 0
+    assert pv.load(path).lineage["covS"][32][1] == "https://example.invalid/S-31.yaml"
+    out = capsys.readouterr().out
+    assert "covS.32 covers the new entry's datasets; URL kept" in out
+    assert "OK (skipped: model check): 1 organism(s) checked" in out
+
+
+def test_bump_writes_a_todo_when_the_copied_hierarchy_misses_lineages(tmp_path, fake_datasets, capsys):
+    """Copying the URL is right by default; when the new tags assign lineages it lacks,
+    a placeholder that check rejects beats a URL that fails the SILO import."""
+    path, rc = _bump_cov(tmp_path, "--update-datasets")
+    assert rc == 1  # the post-write check fails on the TODO
+    text = path.read_text()
+    assert "    32: TODO\n" in text
+    comment = next(line for line in text.splitlines() if line.startswith("    # TODO:"))
+    assert "does not define 1 lineage(s) that version 32 can assign" in comment
+    assert "ZZ-NEW" in comment and "S9" in comment and "S-31.yaml" in comment
+    assert yaml.safe_load(text)["lineageSystemDefinitions"]["covS"] == {
+        31: "https://example.invalid/S-31.yaml",
+        32: "TODO",
+    }
+    err = capsys.readouterr().err
+    assert "lineageSystemDefinitions.covS.32 is a TODO placeholder" in err
+    assert "the written file FAILS check" in err
+
+
+def test_check_rejects_a_todo_offline(tmp_path):
+    """The placeholder is a structural error, so even a check with every remote part
+    skipped must not pass it."""
+    text = COVERAGE_ONE.replace("31: https://example.invalid/S-31.yaml", "31: TODO")
+    assert _run(_coverage(tmp_path, text, "todo.yaml"), "check", *OFFLINE) == 1
+
+
+def test_bump_skip_remote_checks_keeps_the_url_and_says_so(tmp_path, fake_datasets, capsys):
+    path, rc = _bump_cov(tmp_path, "--update-datasets", "--skip-remote-checks")
+    assert rc == 0
+    assert pv.load(path).lineage["covS"][32][1] == "https://example.invalid/S-31.yaml"
+    out = capsys.readouterr().out
+    assert "lineage coverage of the new versions not checked (--skip-remote-checks)" in out
+    assert "OK (skipped: remote checks, model check)" in out
+
+
+def test_bump_skip_check_runs_no_check(tmp_path, fake_datasets, capsys, monkeypatch):
+    monkeypatch.setattr(pv, "run_check", lambda *a, **kw: pytest.fail("check ran"))
+    _path, rc = _bump_cov(tmp_path, "--skip-check")
+    assert rc == 0
+    assert "not checked (--skip-check)" in capsys.readouterr().out
+
+
+def test_bump_runs_the_full_check_after_writing(tmp_path, fake_datasets, monkeypatch):
+    seen = {}
+
+    def spy(doc, organisms, **kw):
+        seen.update(kw, organisms=organisms)
+        return 0
+
+    monkeypatch.setattr(pv, "run_check", spy)
+    path = _coverage(tmp_path, COVERAGE_ONE, "spy.yaml")
+    assert _run(path, "bump", "--expand-organisms", "cov", online=True) == 0
+    assert seen["organisms"] == ["cov"]
+    assert not seen["skip_model_check"] and not seen["skip_remote_checks"]
+
+
+def test_prune_runs_the_full_check_after_writing(tmp_path, fake_datasets, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(pv, "run_check", lambda doc, organisms, **kw: seen.update(kw) or 0)
+    assert _run(_coverage(tmp_path), "prune", online=True) == 0
+    assert not seen["skip_model_check"] and not seen["skip_remote_checks"]
+
+
+def test_a_dry_run_checks_what_it_would_write(tmp_path, fake_datasets, capsys):
+    path = _coverage(tmp_path, COVERAGE_ONE, "dry.yaml")
+    before = path.read_text()
+    rc = _run(
+        path,
+        "bump",
+        "--expand-organisms",
+        "cov",
+        "--update-datasets",
+        "--skip-model-check",
+        "--dry-run",
+        online=True,
+    )
+    assert rc == 1
+    assert path.read_text() == before
+    assert "the result would FAIL check" in capsys.readouterr().err
 
 
 if __name__ == "__main__":
