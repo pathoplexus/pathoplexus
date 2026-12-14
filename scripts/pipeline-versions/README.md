@@ -51,6 +51,16 @@ uv run scripts/pipeline-versions/pipeline_versions.py status --columns datasetNa
 
 ## Bumping
 
+The order is **bump -> wait for reprocessing -> prune**, one organism at a time from a single
+version. bump refuses an organism that already declares two versions:
+
+```
+error: dengue runs 34, 35: prune first once 35 has finished reprocessing (or pass --allow-triple-versions to stack another version on purpose)
+```
+
+and `check` fails on any organism declaring more than two. `--allow-triple-versions` overrides
+both (on `bump` and `check`; `check` then reports it as a warning).
+
 Pick the shape by what is actually changing:
 
 ```bash

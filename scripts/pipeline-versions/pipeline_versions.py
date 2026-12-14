@@ -533,10 +533,19 @@ def plan_bump(
     replicas: int | None,
     threshold: int,
     update_datasets: bool = False,
+    allow_triple_versions: bool = False,
 ) -> list[Edit]:
     org = doc.organisms[org_name]
     if not org.items:
         raise Problem(f"{org_name}: no active preprocessing entries")
+    # The cycle is bump -> reprocess -> prune. A second bump before the prune stacks a
+    # third version: three sets of pods, and a superseded version nobody meant to keep.
+    if len(org.versions) > 1 and not allow_triple_versions:
+        running = ", ".join(str(v) for v in org.versions)
+        raise Problem(
+            f"{org_name} runs {running}: prune first once {org.max_version} has finished "
+            f"reprocessing (or pass --allow-triple-versions to stack another version on purpose)"
+        )
 
     new_version = org.max_version + 1
     target = max(org.items, key=lambda i: i.max_version)
@@ -1190,6 +1199,7 @@ def run_check(
     skip_remote_checks: bool = False,
     verbosity: int = 1,
     allow_removed_keys: bool = False,
+    allow_triple_versions: bool = False,
 ) -> int:
     errors: list[str] = []
     warnings: list[str] = []
@@ -1285,6 +1295,14 @@ def run_check(
         flat = [v for e in entries for v in _vlist(e)]
         if flat != sorted(flat):
             errors.append(f"{name}: pipeline versions are declared out of order ({flat}).")
+
+        # 4a. Steady state is one version, two while the newer reprocesses. A third means a
+        #     prune was skipped: more pods, and a superseded version nobody meant to keep.
+        if len(set(flat)) > 2:
+            (warnings if allow_triple_versions else errors).append(
+                f"{name}: declares {len(set(flat))} pipeline versions ({sorted(set(flat))}); at most "
+                f"two are expected. Prune the superseded ones, or pass --allow-triple-versions."
+            )
 
         # 5. SILO looks lineage definitions up by exact pipeline version, no fallback.
         #    This one fails at *import runtime*, not at helm template time -- the chart
@@ -2181,6 +2199,7 @@ def _emit(
     skip_model_check: bool = False,
     skip_remote_checks: bool = False,
     loculus: Path | None = None,
+    allow_triple_versions: bool = False,
 ) -> int:
     if not notes:
         print("nothing to do")
@@ -2237,6 +2256,7 @@ def _emit(
         skip_model_check=skip_model_check,
         skip_remote_checks=skip_remote_checks,
         allow_removed_keys=allow_removed_keys,
+        allow_triple_versions=allow_triple_versions,
     )
     if rc:
         what = "the result would FAIL" if dry_run else "the written file FAILS"
@@ -2281,6 +2301,14 @@ def main(argv: list[str] | None = None) -> int:
                 type=Path,
                 help="path to an existing loculus checkout, for the model check",
             )
+
+    def triple(sp):
+        sp.add_argument(
+            "--allow-triple-versions",
+            action="store_true",
+            help="allow an organism more than two pipeline versions: bump stacks another on "
+            "one that already runs two, and check reports three or more as a warning",
+        )
 
     def removed_keys(sp):
         sp.add_argument(
@@ -2337,6 +2365,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     sp.add_argument("--dry-run", action="store_true")
     removed_keys(sp)
+    triple(sp)
     skips(sp, post_write=True)
 
     sp = sub.add_parser("prune", help="remove superseded pipeline versions")
@@ -2357,6 +2386,7 @@ def main(argv: list[str] | None = None) -> int:
         help="path to an existing loculus checkout. By default the pinned commit is "
         "fetched and cached automatically, so this is only needed offline.",
     )
+    triple(sp)
     skips(sp, post_write=False)
 
     args = p.parse_args(argv)
@@ -2377,6 +2407,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.skip_remote_checks,
                 verbosity=0 if args.quiet else 2 if args.verbose else 1,
                 allow_removed_keys=args.allow_removed_keys,
+                allow_triple_versions=args.allow_triple_versions,
             )
 
         expand_only: list[str] = []
@@ -2397,7 +2428,13 @@ def main(argv: list[str] | None = None) -> int:
                 if args.cmd == "bump":
                     mode = "expand" if name in expand_only else args.mode
                     edits += plan_bump(
-                        doc, name, mode, args.replicas, args.anchor_threshold, args.update_datasets
+                        doc,
+                        name,
+                        mode,
+                        args.replicas,
+                        args.anchor_threshold,
+                        args.update_datasets,
+                        args.allow_triple_versions,
                     )
                 else:
                     edits += plan_prune(doc, name)
@@ -2457,6 +2494,7 @@ def main(argv: list[str] | None = None) -> int:
             skip_model_check=args.skip_model_check,
             skip_remote_checks=args.skip_remote_checks,
             loculus=args.loculus,
+            allow_triple_versions=getattr(args, "allow_triple_versions", False),
         )
 
     except Problem as exc:

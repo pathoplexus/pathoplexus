@@ -193,13 +193,13 @@ def test_bump_names_a_new_anchor_after_its_organism(work):
 def test_bump_qualifies_an_anchor_name_already_taken_within_the_organism(work):
     """mpox mid-bump: entry 27 already holds `mpoxPreprocessing`, so entry 28 needs
     a distinct name. The suffix is temporary -- prune removes the entry carrying it."""
-    assert _run(work, "bump", "--organisms", "mpox") == 0
+    assert _run(work, "bump", "--organisms", "mpox", "--allow-triple-versions") == 0
     anchors = [i.anchor for i in pv.load(work).organisms["mpox"].items]
     assert anchors[:2] == ["mpoxPreprocessing", "mpoxPreprocessingV28"]
 
 
 def test_bump_adds_the_lineage_version_key(work):
-    assert _run(work, "bump", "--organisms", "mpox") == 0
+    assert _run(work, "bump", "--organisms", "mpox", "--allow-triple-versions") == 0
     assert 29 in pv.load(work).lineage["mpoxOutbreakLineage"]
 
 
@@ -221,7 +221,8 @@ def test_bumped_entry_inherits_the_full_config(work, org):
     rendered chart, which needs helm. It is precisely what the incident violated.
     """
     before = yaml.safe_load(work.read_text())["organisms"][org]["preprocessing"]
-    if _run(work, "bump", "--organisms", org) != 0:
+    # mpox is mid-bump in BASE, so stacking a third version is the only way to cover it.
+    if _run(work, "bump", "--organisms", org, "--allow-triple-versions") != 0:
         pytest.skip(f"{org}: bump not applicable")
     entries = yaml.safe_load(work.read_text())["organisms"][org]["preprocessing"]
     assert len(entries) == len(before) + 1
@@ -229,7 +230,7 @@ def test_bumped_entry_inherits_the_full_config(work, org):
     assert entries[-1]["configFile"].get("segments")
     # Structural checks only: this is about what bump generated, and andv carries two
     # dead configFile keys in BASE that predate it.
-    assert _run(work, "check", "--organisms", org, "--skip-model-check", "--skip-remote-checks") == 0
+    assert _run(work, "check", "--organisms", org, "--allow-triple-versions", *OFFLINE) == 0
 
 
 def test_bump_output_is_valid_yaml_and_only_versions_change(work):
@@ -921,7 +922,9 @@ def test_update_datasets_retags_only_the_new_entry(tmp_path, fake_server, capsys
     processing with, which is the whole point of having two."""
     path = tmp_path / "retag.yaml"
     path.write_text(MULTI_SEGMENT)
-    assert _run(path, "bump", "--expand-organisms", "seg", "--update-datasets") == 0
+    assert (
+        _run(path, "bump", "--expand-organisms", "seg", "--update-datasets", "--allow-triple-versions") == 0
+    )
 
     entries = yaml.safe_load(path.read_text())["organisms"]["seg"]["preprocessing"]
     tag = lambda e, i: e["configFile"]["segments"][i]["references"][0]["nextclade_dataset_tag"]  # noqa: E731
@@ -936,7 +939,9 @@ def test_update_datasets_pins_a_reference_that_had_no_tag(tmp_path, fake_server,
     """Picking up the newest is the point; leaving it unpinned would let it move again."""
     path = tmp_path / "unpinned.yaml"
     path.write_text(MULTI_SEGMENT.replace("                  nextclade_dataset_tag: SAME-M\n", ""))
-    assert _run(path, "bump", "--expand-organisms", "seg", "--update-datasets") == 0
+    assert (
+        _run(path, "bump", "--expand-organisms", "seg", "--update-datasets", "--allow-triple-versions") == 0
+    )
     entries = yaml.safe_load(path.read_text())["organisms"]["seg"]["preprocessing"]
     assert entries[-1]["configFile"]["segments"][1]["references"][0]["nextclade_dataset_tag"] == "SAME-M"
     assert "ds/M: was unpinned -> SAME-M" in capsys.readouterr().out
@@ -945,7 +950,7 @@ def test_update_datasets_pins_a_reference_that_had_no_tag(tmp_path, fake_server,
 def test_bump_leaves_tags_alone_without_the_flag(tmp_path, fake_server):
     path = tmp_path / "noflag.yaml"
     path.write_text(MULTI_SEGMENT)
-    assert _run(path, "bump", "--expand-organisms", "seg") == 0
+    assert _run(path, "bump", "--expand-organisms", "seg", "--allow-triple-versions") == 0
     entries = yaml.safe_load(path.read_text())["organisms"]["seg"]["preprocessing"]
     assert entries[-1]["configFile"]["segments"][0]["references"][0]["nextclade_dataset_tag"] == "NEW-L"
 
@@ -1147,7 +1152,18 @@ def test_expand_bump_spells_out_the_config_for_hand_editing(work):
 
 
 def test_expand_duplicates_short_lists_but_anchors_long_ones(work):
-    assert _run(work, "bump", "--organisms", "measles,mpox", "--expand-organisms", "measles,mpox") == 0
+    assert (
+        _run(
+            work,
+            "bump",
+            "--organisms",
+            "measles,mpox",
+            "--expand-organisms",
+            "measles,mpox",
+            "--allow-triple-versions",
+        )
+        == 0
+    )
     doc = pv.load(work)
     measles = doc.organisms["measles"].items[-1]
     mpox = doc.organisms["mpox"].items[-1]
@@ -1167,7 +1183,10 @@ def test_expand_then_prune_relocates_the_gene_anchor(work):
     before = yaml.safe_load(work.read_text())["organisms"]["mpox"]["preprocessing"]
     keep_cfg = next(e for e in before if e["version"] == [28])["configFile"]
 
-    assert _run(work, "bump", "--organisms", "mpox", "--expand-organisms", "mpox") == 0
+    assert (
+        _run(work, "bump", "--organisms", "mpox", "--expand-organisms", "mpox", "--allow-triple-versions")
+        == 0
+    )
     assert _run(work, "prune", "--organisms", "mpox") == 0
 
     entries = yaml.safe_load(work.read_text())["organisms"]["mpox"]["preprocessing"]
@@ -1257,6 +1276,7 @@ def test_expand_copy_never_redefines_an_anchor(work):
                     org,
                     "--anchor-threshold",
                     "10000",
+                    "--allow-triple-versions",
                     *OFFLINE,
                 ]
             )
@@ -1615,6 +1635,29 @@ def test_coverage_warns_on_an_input_that_is_not_read_from_a_reference_tree(tmp_p
     text = COVERAGE.replace("input: nextclade.clade", "input: someSubmittedField")
     assert _run(_coverage(tmp_path, text, "other.yaml"), "check", "--skip-model-check") == 0
     assert "does not come from a nextclade reference tree" in capsys.readouterr().out
+
+
+# ------------------------------------------------------------ version-count limits
+
+
+def test_bump_refuses_an_organism_that_already_runs_two_versions(work, capsys):
+    """bump -> reprocess -> prune: a second bump before the prune stacks a third."""
+    before = work.read_text()
+    assert _run(work, "bump", "--organisms", "mpox") == 1
+    assert work.read_text() == before
+    assert "mpox runs 27, 28: prune first once 28 has finished reprocessing" in capsys.readouterr().err
+
+
+def test_allow_triple_versions_stacks_on_purpose(work):
+    assert _run(work, "bump", "--organisms", "mpox", "--allow-triple-versions") == 0
+    assert _versions(work, "mpox") == [27, 28, 29]
+
+
+def test_check_rejects_more_than_two_versions(work, capsys):
+    assert _run(work, "bump", "--organisms", "mpox", "--allow-triple-versions") == 0
+    assert _run(work, "check", "--organisms", "mpox", *OFFLINE) == 1
+    assert "declares 3 pipeline versions ([27, 28, 29]); at most two" in capsys.readouterr().err
+    assert _run(work, "check", "--organisms", "mpox", "--allow-triple-versions", *OFFLINE) == 0
 
 
 # --------------------------------------------------------- bump: lineage hierarchy

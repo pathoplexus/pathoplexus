@@ -172,11 +172,11 @@ status [--columns …]                            per organism: versions, replic
                                                 dataset tags, and the lineage definition URLs
                                                 in full. --columns appends others, or `all`
 bump   [--organisms …] [--mode …] [--expand-organisms …] [--update-datasets]
-       [--replicas N] [--anchor-threshold N] [--dry-run]
+       [--replicas N] [--anchor-threshold N] [--dry-run] [--allow-triple-versions]
        [--skip-check | --skip-model-check --skip-remote-checks] [--loculus PATH]
 prune  [--organisms …] [--dry-run]
        [--skip-check | --skip-model-check --skip-remote-checks] [--loculus PATH]
-check  [--organisms …] [-q|-v] [--allow-empty-segments]
+check  [--organisms …] [-q|-v] [--allow-empty-segments] [--allow-triple-versions]
        [--loculus PATH] [--skip-model-check] [--skip-remote-checks]
 ```
 
@@ -188,6 +188,12 @@ Exit codes: `0` success, `1` an invariant was violated or an organism could not 
 ### 2.1 `bump` — add the next version, leaving the current one running
 
 New version is `max(existing versions) + 1`, per organism.
+
+The lifecycle is **bump -> reprocess -> prune**. bump **refuses** an organism that already
+declares more than one version, naming them and the one to wait for (`dengue runs 34, 35: prune
+first once 35 has finished reprocessing`); a second bump before the prune would leave three sets
+of pods and a superseded version nobody meant to keep. `--allow-triple-versions` stacks one on
+purpose. Like every refusal it aborts the whole run.
 
 | mode | shape | when |
 |---|---|---|
@@ -314,6 +320,7 @@ operate on the **resolved** (merge-key-expanded) view.
 | 2 | no entry is missing a `configFile` key that a **lower-version** entry declares | error (warning with `--allow-removed-keys`) |
 | 3 | every entry has non-empty `segments`, every segment non-empty `references`, and every reference a `nextclade_dataset_name` and non-empty `genes` (unless `--allow-empty-segments`) | error |
 | 4 | an organism's flattened versions are in ascending order | error |
+| 4a | an organism declares at most two distinct versions | error (warning with `--allow-triple-versions`) |
 | 5 | every referenced lineage system exists, and every declared version has a key under it whose value is not the `TODO` placeholder | error |
 | 6 | no lineage key for a version no entry uses | warning |
 | 8 | every dataset reference pins a `nextclade_dataset_tag` | warning |
