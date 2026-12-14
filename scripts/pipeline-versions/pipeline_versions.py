@@ -524,6 +524,16 @@ DEFAULT_BUMP_REPLICAS = 3
 # reserved .invalid domain that never resolves. helm template therefore still renders, and
 # only check fails on it. bump prints the details and writes nothing else.
 LINEAGE_TODO = "http://lineage-hierarchy-placeholder.invalid"
+
+
+def _is_placeholder(url: str) -> bool:
+    """True for bump's placeholder and any hand-edited variant of it: another scheme, a
+    path, a trailing slash or different case. The host decides."""
+    from urllib.parse import urlparse  # noqa: PLC0415  (only this helper needs it)
+
+    return urlparse(url).hostname == urlparse(LINEAGE_TODO).hostname
+
+
 # Duplicating a short list is clearer than an alias; only long ones earn an anchor.
 DEFAULT_ANCHOR_THRESHOLD = 5
 
@@ -896,9 +906,9 @@ def _plan_lineage_bump(doc: Doc, org: Organism, new_version: int) -> list[Edit]:
             continue
         cur = max(block)
         line, url = block[cur]
-        if url == LINEAGE_TODO:
+        if _is_placeholder(url):
             raise Problem(
-                f"{org.name}: lineageSystemDefinitions.{system}.{cur} is still {LINEAGE_TODO}; "
+                f"{org.name}: lineageSystemDefinitions.{system}.{cur} is still the placeholder {url}; "
                 f"put a covering hierarchy URL there before bumping again"
             )
         edits.append(
@@ -1352,10 +1362,10 @@ def run_check(
                     errors.append(
                         f"{name}: lineageSystemDefinitions.{system} has no entry for pipeline version {v}."
                     )
-                elif block[v][1] == LINEAGE_TODO:
+                elif _is_placeholder(block[v][1]):
                     # bump writes this when the copied hierarchy does not cover the new
                     # entry's datasets; SILO would fail to fetch it.
-                    errors.append(f"{system}.{v}: lineage hierarchy URL not set ({LINEAGE_TODO})")
+                    errors.append(f"{system}.{v}: lineage hierarchy URL not set ({block[v][1]})")
             # 6. A lineage key that no pipeline entry uses is a leftover.
             for v in sorted(block):
                 if v not in org.versions:
@@ -1647,7 +1657,7 @@ def _verify_remote(doc: Doc, organisms: list[str]) -> tuple[list[str], list[str]
     for name in organisms:
         for system in doc.organisms[name].lineage_systems:
             for version, (_line, url) in sorted(doc.lineage.get(system, {}).items()):
-                if url != LINEAGE_TODO:  # reported by check 5, nothing to fetch
+                if not _is_placeholder(url):  # reported by check 5, nothing to fetch
                     where.setdefault(url, (name, system, version))
 
     def head(url: str) -> int:
@@ -1915,7 +1925,7 @@ def _coverage_units(doc: Doc, organisms: list[str]) -> tuple[list[_CoverageUnit]
                 for version in _vlist(entry):
                     located = doc.lineage.get(fld.system, {}).get(version)
                     # A missing key or a TODO placeholder is already an error (check 5).
-                    if not located or located[1] == LINEAGE_TODO:
+                    if not located or _is_placeholder(located[1]):
                         continue
                     if trees:
                         units.append(_CoverageUnit(name, fld.system, version, located[1], tuple(trees)))

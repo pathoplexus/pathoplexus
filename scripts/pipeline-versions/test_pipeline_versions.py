@@ -1830,7 +1830,28 @@ def test_bump_refuses_while_the_current_hierarchy_is_a_todo(tmp_path, capsys):
     text = COVERAGE_ONE.replace("31: https://example.invalid/S-31.yaml", f"31: {pv.LINEAGE_TODO}")
     path = _coverage(tmp_path, text, "ontodo.yaml")
     assert _run(path, "bump", "--expand-organisms", "cov") == 1
-    assert f"covS.31 is still {pv.LINEAGE_TODO}" in capsys.readouterr().err
+    assert f"covS.31 is still the placeholder {pv.LINEAGE_TODO}" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://lineage-hierarchy-placeholder.invalid",
+        "https://lineage-hierarchy-placeholder.invalid",
+        "http://lineage-hierarchy-placeholder.invalid/",
+        "HTTP://Lineage-Hierarchy-Placeholder.invalid/x.yaml",
+    ],
+)
+def test_check_recognises_a_hand_edited_placeholder(tmp_path, capsys, url):
+    """A variant of the placeholder must give the clear message, not a DNS error."""
+    text = COVERAGE_ONE.replace("31: https://example.invalid/S-31.yaml", f"31: {url}")
+    path = _coverage(tmp_path, text, "variant.yaml")
+    assert _run(path, "check") == 1
+    assert f"covS.31: lineage hierarchy URL not set ({url})" in capsys.readouterr().err
+
+
+def test_an_ordinary_invalid_host_is_not_the_placeholder():
+    assert not pv._is_placeholder("https://example.invalid/S-31.yaml")
 
 
 def test_replacing_the_placeholder_leaves_nothing_behind(tmp_path, fake_datasets, capsys):
