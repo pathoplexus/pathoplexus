@@ -14,6 +14,39 @@ Run from the repo root:
 uv run scripts/pipeline-versions/pipeline_versions.py status
 ```
 
+## Standard operating procedure
+
+The cycle per organism: **prune (if needed) -> bump -> wait for reprocessing -> prune**.
+
+**check** — after *every* change to `values.yaml`: a new organism or any edit, not just version
+work. It is read-only and safe to run at any time. CI runs it on every PR and every push to
+`main` that touches `loculus_values/**` (the `pipeline-versions` job in
+`.github/workflows/helm-template-check.yml`). It catches what `helm template` and the chart's
+schema let through:
+
+- a newer pipeline entry missing a `configFile` key an older one declares — a merge-key
+  override (`configFile: <<: *…`) that silently drops `segments:` (the 2026-08-05 mpox incident)
+- an entry with no segments, a segment with no references, a reference with no dataset name or
+  no genes — each makes preprocessing quietly do less
+- a `lineageSystemDefinitions` system or version key missing for a declared version, which only
+  fails inside the SILO importer at runtime, or still holding bump's `TODO` placeholder
+- `configFile` keys the preprocessing pipeline's own model rejects or would silently drop
+  (unknown keys such as a stray `taxon_id`, misspellings, wrong types, bad enum values)
+- a nextclade dataset or tag that does not exist on its server, and a lineage hierarchy URL that
+  does not resolve
+- a lineage hierarchy that does not define every lineage its nextclade dataset can assign
+- versions out of ascending order (which recreates Deployments), more than two versions per
+  organism, and an anchor sharing its line with a key (it binds the key, not the entry)
+- as warnings: unpinned dataset tags, stale lineage keys, anchors nothing aliases
+
+**bump** — start from one version per organism; if the previous bump has finished
+reprocessing, prune first (bump refuses an organism that already runs two). bump reuses the
+previous version's lineage hierarchy URL, checks it against the new datasets, and writes a
+`TODO` in its place if it no longer covers them. Then it runs `check`.
+
+**prune** — once the new version has finished reprocessing (the backend has promoted it),
+remove the superseded one. Then it runs `check`.
+
 ## Commands
 
 | | |
