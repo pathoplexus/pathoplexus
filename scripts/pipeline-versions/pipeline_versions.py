@@ -520,9 +520,10 @@ def _scalar_seqs(lines: list[str], start: int, end: int) -> list[ScalarSeq]:
 
 DEFAULT_BUMP_REPLICAS = 3
 # What bump writes as a lineage hierarchy URL when the one it would copy does not cover the
-# new entry's datasets. A plain scalar keeps the YAML valid, cannot be mistaken for a real
-# value, and greps. check fails on it. bump prints the details and writes nothing else.
-LINEAGE_TODO = "__LINEAGE_HIERARCHY_TODO__"
+# new entry's datasets. It is a valid URI, which the chart's values schema requires, on the
+# reserved .invalid domain that never resolves. helm template therefore still renders, and
+# only check fails on it. bump prints the details and writes nothing else.
+LINEAGE_TODO = "http://lineage-hierarchy-placeholder.invalid"
 # Duplicating a short list is clearer than an alias; only long ones earn an anchor.
 DEFAULT_ANCHOR_THRESHOLD = 5
 

@@ -240,11 +240,12 @@ Requirements:
 - **All modes** add `lineageSystemDefinitions[system][new] = <URL of the current highest
   version>` for every lineage system the organism references, then check that hierarchy
   against the new entry's datasets (assertion 11, for the new version only). If it misses any
-  lineage they can assign, the value becomes the bare placeholder `__LINEAGE_HIERARCHY_TODO__`,
+  lineage they can assign, the value becomes the placeholder `http://lineage-hierarchy-placeholder.invalid`,
   with no comment on or above the line. bump prints the details on one line (the hierarchy it
-  tried, how many lineages it misses and up to 3 examples). A plain scalar keeps the YAML valid,
-  cannot be mistaken for a real value and greps. Assertion 5 fails on it with one short sentence
-  (`dengue.35: lineage hierarchy URL not set (__LINEAGE_HIERARCHY_TODO__)`). The parser accepts an
+  tried, how many lineages it misses and up to 3 examples). The placeholder is a valid URI, which
+  the chart's values schema requires, on the reserved `.invalid` domain. `helm template` still
+  renders, and only `check` fails. Assertion 5 fails on it with one short sentence
+  (`dengue.35: lineage hierarchy URL not set (http://lineage-hierarchy-placeholder.invalid)`). The parser accepts an
   inline comment on a lineage key line. With `--skip-remote-checks` the URL is kept unchecked.
   If the coverage check could not run, the URL is kept and the run fails with the reason. A placeholder written or a coverage check that could
   not run fails the run **even under `--skip-check`** (which skips only the post-write check, not
@@ -331,7 +332,7 @@ operate on the **resolved** (merge-key-expanded) view.
 | 3 | every entry has non-empty `segments`, every segment non-empty `references`, and every reference a `nextclade_dataset_name` and non-empty `genes` (unless `--allow-empty-segments`) | error |
 | 4 | an organism's flattened versions are in ascending order | error |
 | 4a | an organism declares at most two distinct versions | error (warning with `--allow-triple-versions`) |
-| 5 | every referenced lineage system exists, and every declared version has a key under it whose value is not bump's `__LINEAGE_HIERARCHY_TODO__` placeholder | error |
+| 5 | every referenced lineage system exists, and every declared version has a key under it whose value is not bump's `http://lineage-hierarchy-placeholder.invalid` placeholder | error |
 | 6 | no lineage key for a version no entry uses | warning |
 | 8 | every dataset reference pins a `nextclade_dataset_tag` | warning |
 | 8a | every preprocessing entry key appears in the chart's `values.schema.json` | error |

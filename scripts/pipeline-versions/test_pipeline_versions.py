@@ -1815,6 +1815,17 @@ def test_bump_skip_check_still_fails_when_coverage_could_not_run(tmp_path, monke
     assert "could not reach" in capsys.readouterr().err
 
 
+def test_the_placeholder_is_a_uri_that_never_resolves():
+    """The chart's values schema requires lineage definitions to be URIs. A placeholder that
+    is not one would also fail helm template, hiding any other problem behind it."""
+    from urllib.parse import urlparse  # noqa: PLC0415
+
+    url = urlparse(pv.LINEAGE_TODO)
+    assert url.scheme in ("http", "https")
+    assert url.hostname is not None
+    assert url.hostname.endswith(".invalid")
+
+
 def test_bump_refuses_while_the_current_hierarchy_is_a_todo(tmp_path, capsys):
     text = COVERAGE_ONE.replace("31: https://example.invalid/S-31.yaml", f"31: {pv.LINEAGE_TODO}")
     path = _coverage(tmp_path, text, "ontodo.yaml")
