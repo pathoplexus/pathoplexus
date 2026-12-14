@@ -173,9 +173,10 @@ status [--columns …]                            per organism: versions, replic
                                                 in full. --columns appends others, or `all`
 bump   [--organisms …] [--mode …] [--expand-organisms …] [--update-datasets]
        [--replicas N] [--anchor-threshold N] [--dry-run] [--allow-triple-versions]
-       [--skip-check | --skip-model-check --skip-remote-checks] [--loculus PATH]
-prune  [--organisms …] [--dry-run]
-       [--skip-check | --skip-model-check --skip-remote-checks] [--loculus PATH]
+       [--allow-removed-keys] [--skip-check] [--skip-model-check] [--skip-remote-checks]
+       [--loculus PATH]
+prune  [--organisms …] [--dry-run] [--allow-removed-keys]
+       [--skip-check] [--skip-model-check] [--skip-remote-checks] [--loculus PATH]
 check  [--organisms …] [-q|-v] [--allow-empty-segments] [--allow-triple-versions]
        [--loculus PATH] [--skip-model-check] [--skip-remote-checks]
 ```
@@ -239,9 +240,12 @@ Requirements:
   against the new entry's datasets (assertion 11, for the new version only). If it misses any
   lineage they can assign, the value becomes the placeholder `TODO`, preceded by a comment with
   the copied URL, the count, the datasets and tags, and up to 8 example names. A plain scalar
-  keeps the YAML valid; assertion 5 fails on it. With `--skip-remote-checks` the URL is kept
-  unchecked, and if the coverage check could not run it is kept and the post-write check
-  reports why.
+  keeps the YAML valid; assertion 5 fails on it, and check warns about a `# TODO:` comment left
+  above a key that has a URL again. With `--skip-remote-checks` the URL is kept unchecked; if
+  the coverage check could not run, it is kept and the run fails with the reason. A TODO written
+  or a coverage check that could not run fails the run **even under `--skip-check`** (which skips
+  only the post-write check, not this one). bump refuses while the current highest key is still
+  `TODO`.
 - The new entry is **appended after the current highest**, never inserted (§1.2). `--replicas`
   defaults to 3.
 
@@ -300,7 +304,8 @@ model is imported from it), 8c reads each dataset server's `index.json`, 8d HEAD
 fetch that fails is an **error** worded `could not reach …`: a gate that could not check must
 not pass, locally or in CI. `--skip-model-check` and `--skip-remote-checks` disable them, and
 the summary line then names what was skipped -- `OK (skipped: remote checks, model check)` --
-never what did run. `bump` and `prune` run the full `check` over the organisms they touched
+never what did run. `bump` and `prune` run the full `check` over the organisms whose entries or
+lineage keys they changed
 after writing (or, with `--dry-run`, over what they would write), and take the same two skip
 flags plus `--skip-check`, which runs none and says so. "They copy config verbatim" is no reason
 to skip it: `--update-datasets` changes tags, and the lineage hierarchy URL a bump copies may

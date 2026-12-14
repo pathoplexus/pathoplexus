@@ -60,7 +60,7 @@ remove the superseded one. Then it runs `check`.
 `--dry-run` on `bump`/`prune` runs every check and writes nothing.
 
 Every `bump`/`prune` run prints a diff and a summary of what it did before writing, re-parses
-the result, and then runs the full `check` over the organisms it touched -- network included.
+the result, and then runs the full `check` over the organisms it changed -- network included.
 They take the same `--skip-remote-checks` and `--skip-model-check` as `check`, plus
 `--skip-check` to run no check at all (the output then says so).
 
@@ -134,7 +134,10 @@ URL stays. If not, bump writes a placeholder instead, with a comment naming what
 ```
 
 `check` fails on `TODO` until it is replaced by the URL of a hierarchy that covers them (and the
-comment removed). With `--skip-remote-checks` bump keeps the copied URL unchecked and says so.
+comment removed; check warns if the comment is left behind). With `--skip-remote-checks` bump
+keeps the copied URL unchecked and says so. A TODO written, or a coverage check that could not
+reach its trees, fails the run even with `--skip-check`. bump refuses while the current version's
+URL is still `TODO`.
 
 Long scalar lists — mpox's ~175 gene names — are aliased rather than duplicated once they
 exceed `--anchor-threshold` lines (default 5). Short lists are duplicated.

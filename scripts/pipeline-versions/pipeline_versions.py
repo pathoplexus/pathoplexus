@@ -878,6 +878,11 @@ def _plan_lineage_bump(doc: Doc, org: Organism, new_version: int) -> list[Edit]:
             continue
         cur = max(block)
         line, url = block[cur]
+        if url == LINEAGE_TODO:
+            raise Problem(
+                f"{org.name}: lineageSystemDefinitions.{system}.{cur} is still {LINEAGE_TODO}; "
+                f"put a covering hierarchy URL there before bumping again"
+            )
         edits.append(
             Edit(
                 line + 1,
@@ -889,28 +894,33 @@ def _plan_lineage_bump(doc: Doc, org: Organism, new_version: int) -> list[Edit]:
     return edits
 
 
-def plan_lineage_todo(doc: Doc, organisms: list[str]) -> tuple[list[Edit], list[str]]:
+def plan_lineage_todo(doc: Doc, organisms: list[str]) -> tuple[list[Edit], list[str], list[str]]:
     """After a bump: replace a copied hierarchy URL that does not cover the new entry.
 
     `doc` is the already-bumped document. For each organism, only its highest version is
     checked -- the entry the bump added, with whatever dataset tags it now carries. Where
     the copied hierarchy misses lineages those datasets can assign, the URL becomes the
     TODO placeholder with a comment naming what is missing, so check fails until someone
-    publishes a hierarchy that covers them. Returns (edits, notes); a coverage check that
-    could not run keeps the URL and says so, and the post-write check reports it.
+    publishes a hierarchy that covers them. Returns (edits, notes, errors); a coverage
+    check that could not run keeps the URL, and its errors are returned for the caller to
+    report even when the post-write check is skipped.
     """
     lineage_orgs = [o for o in organisms if doc.organisms[o].lineage_systems]
     newest = {o: doc.organisms[o].max_version for o in lineage_orgs}
     gaps, errors, _warnings = _coverage_gaps(doc, lineage_orgs, newest)
     edits: list[Edit] = []
     notes = [f"lineage coverage of the new version not checked, URL kept: {e}" for e in errors]
+    done: set[tuple[str, int]] = set()
     for unit, missing in gaps:
+        if (unit.system, unit.version) in done:
+            continue
         if not missing:
             notes.append(
                 f"{unit.organism}: lineageSystemDefinitions.{unit.system}.{unit.version} covers "
                 f"the new entry's datasets; URL kept"
             )
             continue
+        done.add((unit.system, unit.version))
         line, url = doc.lineage[unit.system][unit.version]
         tags = ", ".join(sorted({t[2] for t in unit.trees}))
         datasets = ", ".join(sorted({t[1] for t in unit.trees}))
@@ -929,7 +939,7 @@ def plan_lineage_todo(doc: Doc, organisms: list[str]) -> tuple[list[Edit], list[
                 f"datasets can assign ({_examples(missing, 3)})",
             )
         )
-    return edits, notes
+    return edits, notes, errors
 
 
 def _all_anchors(doc: Doc) -> set[str]:
@@ -1413,6 +1423,19 @@ def run_check(
         errors += coverage_errors
         warnings += coverage_warnings
 
+    # A `# TODO:` that bump wrote above a placeholder is stale once the placeholder is gone.
+    selected_systems = {s for name in organisms for s in doc.organisms[name].lineage_systems}
+    for system, keys in doc.lineage.items():
+        if system not in selected_systems:
+            continue
+        for v, (line, url) in keys.items():
+            above = doc.lines[line - 1].strip() if line else ""
+            if above.startswith("# TODO:") and url != LINEAGE_TODO:
+                warnings.append(
+                    f"lineageSystemDefinitions.{system}.{v} has a URL but still carries bump's "
+                    f"# TODO: comment above it; delete the comment."
+                )
+    errors = list(dict.fromkeys(errors))  # one dead server would otherwise repeat per reference
     if verbosity >= 2:
         for note in infos:
             print(f"info: {note}")
@@ -1798,7 +1821,13 @@ def _coverage_gaps(
                 unresolved = True
             else:
                 assignable |= got
-        if unresolved or not assignable:
+        if unresolved:
+            continue
+        if not assignable:
+            errors.append(
+                f"{unit.organism}: no reference tree of version {unit.version} carries a value for "
+                f"lineage system {unit.system}; coverage not checked."
+            )
             continue
 
         defined = hierarchies[unit.url]
@@ -1890,8 +1919,16 @@ def _coverage_units(doc: Doc, organisms: list[str]) -> tuple[list[_CoverageUnit]
                 for version in _vlist(entry):
                     located = doc.lineage.get(fld.system, {}).get(version)
                     # A missing key or a TODO placeholder is already an error (check 5).
-                    if trees and located and located[1] != LINEAGE_TODO:
+                    if not located or located[1] == LINEAGE_TODO:
+                        continue
+                    if trees:
                         units.append(_CoverageUnit(name, fld.system, version, located[1], tuple(trees)))
+                    elif not errors:  # an unreachable index already explains the gap
+                        errors.append(
+                            f"{name}: metadata field {fld.name} (lineage system {fld.system}) matches no "
+                            f"nextclade dataset in version {version} -- check relatesToSegment and the "
+                            f"reference name; coverage not checked."
+                        )
     return units, errors, warnings
 
 
@@ -2191,6 +2228,15 @@ def _verify(
     return problems
 
 
+def _organism_view(doc: Doc, org: str) -> tuple:
+    """What a bump or prune can change for one organism: its entries and lineage keys."""
+    systems = doc.organisms[org].lineage_systems
+    return (
+        doc.resolved["organisms"][org].get("preprocessing"),
+        {s: {v: u for v, (_line, u) in doc.lineage.get(s, {}).items()} for s in systems},
+    )
+
+
 def _vlist(entry: dict) -> list[int]:
     """`version` may be a scalar or a list; the chart flattens both."""
     v = entry["version"]
@@ -2211,6 +2257,7 @@ def _emit(
     skip_remote_checks: bool = False,
     loculus: Path | None = None,
     allow_triple_versions: bool = False,
+    known_problems: list[str] | None = None,
 ) -> int:
     if not notes:
         print("nothing to do")
@@ -2257,11 +2304,18 @@ def _emit(
     # verbatim" is no guarantee. A dry run checks the result it would have written.
     if skip_check:
         print("not checked (--skip-check): run `check` before committing")
+        for msg in known_problems or []:
+            print(f"ERROR: {msg}", file=sys.stderr)
+        return 1 if known_problems else 0
+    # Only the organisms this run changed: an unrelated organism's unreachable server
+    # should not make a prune of dengue report failure.
+    touched = [o for o in organisms if _organism_view(doc, o) != _organism_view(after, o)]
+    if not touched:
         return 0
     print()
     rc = run_check(
         after,
-        organisms,
+        touched,
         allow_empty_segments=False,
         loculus=loculus,
         skip_model_check=skip_model_check,
@@ -2434,6 +2488,7 @@ def main(argv: list[str] | None = None) -> int:
         # proceed with the ones that do work.
         edits: list[Edit] = []
         problems: list[str] = []
+        bump_problems: list[str] = []
         for name in organisms:
             try:
                 if args.cmd == "bump":
@@ -2483,10 +2538,15 @@ def main(argv: list[str] | None = None) -> int:
                 notes.append("lineage coverage of the new versions not checked (--skip-remote-checks)")
             else:
                 after = _reload(doc, new_lines)
-                todo, todo_notes = plan_lineage_todo(after, organisms)
+                todo, todo_notes, todo_errors = plan_lineage_todo(after, organisms)
                 if todo:
                     new_lines = apply_edits(after.lines, todo)
                 notes += [e.note for e in todo] + todo_notes
+                # Must fail even under --skip-check: the result is known to be unverified
+                # or known to need a hierarchy that does not exist yet.
+                bump_problems = todo_errors + [
+                    f"{e.note.split(':', 1)[0]}: lineage hierarchy {LINEAGE_TODO} written" for e in todo
+                ]
 
         if not edits and not notes:
             print("nothing to do")
@@ -2506,6 +2566,7 @@ def main(argv: list[str] | None = None) -> int:
             skip_remote_checks=args.skip_remote_checks,
             loculus=args.loculus,
             allow_triple_versions=getattr(args, "allow_triple_versions", False),
+            known_problems=bump_problems,
         )
 
     except Problem as exc:

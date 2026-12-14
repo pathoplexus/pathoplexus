@@ -1764,6 +1764,62 @@ def test_prune_runs_the_full_check_after_writing(tmp_path, fake_datasets, monkey
     assert not seen["skip_model_check"] and not seen["skip_remote_checks"]
 
 
+def test_bump_skip_check_still_fails_when_it_wrote_a_todo(tmp_path, fake_datasets, capsys):
+    path, rc = _bump_cov(tmp_path, "--update-datasets", "--skip-check")
+    assert rc == 1
+    assert "    32: TODO\n" in path.read_text()
+    assert "lineage hierarchy TODO written" in capsys.readouterr().err
+
+
+def test_bump_skip_check_still_fails_when_coverage_could_not_run(tmp_path, monkeypatch, capsys):
+    def down(url, **kw):
+        if url.endswith("/index.json"):
+            raise requests.ConnectionError("down")
+        raise AssertionError(url)
+
+    monkeypatch.setattr(requests, "get", down)
+    path = _coverage(tmp_path, COVERAGE_ONE, "down.yaml")
+    assert _run(path, "bump", "--expand-organisms", "cov", "--skip-check", online=True) == 1
+    assert pv.load(path).lineage["covS"][32][1] == "https://example.invalid/S-31.yaml"
+    assert "could not reach" in capsys.readouterr().err
+
+
+def test_bump_refuses_while_the_current_hierarchy_is_a_todo(tmp_path, capsys):
+    text = COVERAGE_ONE.replace("31: https://example.invalid/S-31.yaml", "31: TODO")
+    path = _coverage(tmp_path, text, "ontodo.yaml")
+    assert _run(path, "bump", "--expand-organisms", "cov") == 1
+    assert "covS.31 is still TODO" in capsys.readouterr().err
+
+
+def test_check_warns_about_a_todo_comment_left_above_a_url(tmp_path, capsys):
+    text = COVERAGE_ONE.replace(
+        "    31: https://example.invalid/S-31.yaml",
+        "    # TODO: stale\n    31: https://example.invalid/S-31.yaml",
+    )
+    assert _run(_coverage(tmp_path, text, "stale.yaml"), "check", *OFFLINE) == 0
+    assert "still carries bump's # TODO: comment" in capsys.readouterr().out
+
+
+def test_coverage_errors_when_no_tree_carries_the_attribute(tmp_path, fake_datasets, capsys):
+    """Nothing to compare is not a pass."""
+    text = COVERAGE_ONE.replace("input: nextclade.clade", "input: nextclade.customNodeAttributes.nope")
+    assert _run(_coverage(tmp_path, text, "noattr.yaml"), "check", "--skip-model-check") == 1
+    assert "carries a value for lineage system covS" in capsys.readouterr().err
+
+
+def test_coverage_errors_when_the_field_matches_no_dataset(tmp_path, fake_datasets, capsys):
+    text = COVERAGE_ONE.replace("relatesToSegment: S", "relatesToSegment: X")
+    assert _run(_coverage(tmp_path, text, "noseg.yaml"), "check", "--skip-model-check") == 1
+    assert "matches no nextclade dataset in version 31" in capsys.readouterr().err
+
+
+def test_the_post_write_check_covers_only_the_organisms_changed(work, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(pv, "run_check", lambda doc, organisms, **kw: seen.update(organisms=organisms) or 0)
+    assert _run(work, "prune") == 0  # BASE: only mpox runs two versions
+    assert seen["organisms"] == ["mpox"]
+
+
 def test_a_dry_run_checks_what_it_would_write(tmp_path, fake_datasets, capsys):
     path = _coverage(tmp_path, COVERAGE_ONE, "dry.yaml")
     before = path.read_text()
