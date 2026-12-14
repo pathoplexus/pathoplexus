@@ -8,6 +8,11 @@ submissionBannerMessageURL: "https://pathoplexus.github.io/announcement_banners/
 robotsNoindexHeader: false
 subdomainSeparator: "."
 secrets:
+  website-oidc-cookie-secret:
+    type: sealedsecret
+    clusterWide: "true"
+    encryptedData:
+      oidcTransactionCookieSecret: AgAW2X4YErZL2WZm9X43Y6Bpm9G/AN/HfBNlJnvGW8r4/s40ZBp0NK0AZjSKGZhksWyzATRsj14eGUh+qYkn04lZPIj3W16wP9EPAQFo8n8TeSitVPRlv2y9l7MofiqwXnrsc9wfKZXEKgJqH4bJ11nDydCERGyz8mAbdTCCKHfc75n7Kvn1r7qTXUM9GdZw0OaTRXRTJ3wt0SsuHhnC55pb40Ixsnput+14G54zncxwCIhIE/3+/jeIHMDUXjRFvik8NxfFsoJl51F1Uzq6hUhZM/0Hx2GreII1lnQexHnzJjzutHYh4UrKp47N4Y6fRWpa2C+FVVn2K9lul+CtJzKLMRA87s1Y9GdYWhxqXA26UVmi8PCE5RGqFnjKkb5sFcmxHA6UrjC1+5NfrWs26qhumkNPt0KRshb/aTs2Qz/0xSrLkycTlBTts10n5WmbQM1XGWfUhM3WVW0cWfufwvVj3U8qJ4qhrS0Q1IYDkXFq1TURoO38m+RtNyZxBer9P0UpbiUsltr7bz3T6xLrrI92UD0vLqv6/Qp0og7L4UBBYY8vNlZAvGwzS1DK7HRpKTz8C7KWAiSyQ0xQ9+Ox3gva+kYAccdXL93/aERTvKwyUjh0venfTx/QZx+zwyPmGiLYU8pAeXQSAVhVV+aEvBad9SocxCDdBC3vRQp+EAqci5mlAmi7YXoJVbL6BRjv4OO+WMTiuiGmdaezxK9aDpy+tW7n2JqtY2yrp7ZVnN0DIc7/8HHbrxcaENTiXn1Jg0XP7F/Mzom1E8Bw+1QA2x5Q
   keycloak-admin:
     type: sealedsecret
     clusterWide: "true"
@@ -66,7 +71,7 @@ secrets:
       secretKey: AgBn3KanGn50qHGdYBL1xDdqWLEMgNlvhOvWzWmGQ+6hRA2H/T9ROAGTVtf5YXoTew4Onms6t3ANU7myDrFTtJ6NDMZYeSpLYvLoVv5Xmy0mqfRCPcDCaWZqwaSWPuk7W7IeCj0po2Lc2uWtyKbHUOcI/fZcSlIbjYPz3r5oRR3Ii2NAyjvsXTEezCZ0bPPOQo62erfZ+QJXhsYUdj+KWzMkIB3+kUTOXDL+5zjU6VV1e8LZTxhNJx9u0XEdRvQF5Rhz1jqDbQewfCBmUrMCspZJCLiDNnE20IZqUdK94k4R6xB5igEE0f5AqpPZhHAtV1gKo02x3l8hFxflhB7W8IhrAKQOkociSphz+Exg/zvepSs5CbOTk8/FZAuDpFI0PtAKSwtx/fGkoTbBRsoPPeJJ9D+Fnv1s9cGnK8JGU9YmKKAHJZmC4dP/3RH42RbhT0BLAFt6v1HqUB67AY9UeZiijV/b4Qqqn+3posktKzQ/2VW0DaS/Q6YNb+jo7iiohe22v2RVAF0otlyvRmNyHHmn/Jr+7H+b7wN7vRO+BBYWmRVmWGa8P3U+HPViOuw9OaJaj4Kxo/WRyy4WH4jaFpOOLL/JgqPeCIqmtXb2HJvuyqTTWQpcbDQUy9IfebbNTjS4XzaPa0denFmxeruOpoMNcC0n/eIKhkTel6p3x8jG9Je1NvPQ/Z3LSYhiXhebKSgqncg9XB8ycm6pb3SxZ3ydJxuw6xzyvCaPsCbL71p1nKtaNmAXuloo
 replicas:
   backend: 2
-  website: 2
+  website: 3
   lapis: 1
 seqSets:
   enabled: true
@@ -96,13 +101,22 @@ enaDeposition:
   enaDbName: Pathoplexus
   enaUniqueSuffix: Pathoplexus
   enaIsBroker: True
+  configFile:
+    allow_revision_with_manifest_changes: false
+defaultResources:
+  requests:
+    memory: "200Mi"
+    cpu: "200m"
+  limits:
+    memory: "1Gi"
+    cpu: "1000m"
 resources:
-  website:
+  backend:
     requests:
       memory: "1Gi"
       cpu: "1000m"
     limits:
-      memory: "5Gi"
+      memory: "3Gi" # Backend requires at least 635741K of memory
   ena-submission:
     requests:
       memory: "80Mi"
@@ -128,102 +142,108 @@ resources:
       cpu: "1000m"
     limits:
       memory: "3Gi"
-  silo:
-    requests:
-      memory: "2Gi"
-      cpu: "500m"
-    limits:
-      memory: "2Gi"
   lapis:
     requests:
       memory: "220Mi"
       cpu: "500m"
     limits:
       memory: "5Gi"
-  silo-importer:
-    requests:
-      memory: "20Mi"
-      cpu: "500m"
-    limits:
-      memory: "10Gi"
-  backend:
-    requests:
-      memory: "1Gi"
-      cpu: "1000m"
-    limits:
-      memory: "3Gi" # Backend requires at least 635741K of memory
   preprocessing:
     requests:
       memory: "100Mi"
       cpu: "200m"
     limits:
       memory: "3Gi"
+  silo:
+    requests:
+      memory: "2Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+  silo-importer:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "1Gi"
+  website:
+    requests:
+      memory: "1Gi"
+      cpu: "1000m"
+    limits:
+      memory: "5Gi"
   organismSpecific:
+    dengue:
+      silo:
+        requests:
+          memory: "3Gi"
+          cpu: "500m"
+        limits:
+          memory: "3Gi"
+      silo-importer:
+        requests:
+          memory: "2Gi"
+          cpu: "500m"
+        limits:
+          memory: "2Gi"
+    ebola-sudan:
+      lapis:
+        requests:
+          memory: "220Mi"
+          cpu: "250m"
+        limits:
+          memory: "2Gi"
+      silo:
+        requests:
+          memory: "1Gi"
+          cpu: "250m"
+        limits:
+          memory: "1Gi"
+    marburg:
+      lapis:
+        requests:
+          memory: "220Mi"
+          cpu: "250m"
+        limits:
+          memory: "2Gi"
+      silo:
+        requests:
+          memory: "1Gi"
+          cpu: "250m"
+        limits:
+          memory: "1Gi"
     mpox:
+      lapis:
+        requests:
+          memory: "3Gi"
+          cpu: "1000m"
+        limits:
+          memory: "3Gi"
       silo:
         requests:
           memory: "15Gi"
           cpu: "1000m"
         limits:
           memory: "15Gi"
-      lapis:
-        requests:
-          memory: "2Gi"
-          cpu: "1000m"
-        limits:
-          memory: "2Gi"
       silo-importer:
         requests:
           memory: "3Gi"
           cpu: "1000m"
         limits:
           memory: "3Gi"
-    marburg:
-      silo:
-        requests:
-          memory: "1Gi"
-          cpu: "250m"
-        limits:
-          memory: "1Gi"
-      lapis:
-        requests:
-          memory: "220Mi"
-          cpu: "250m"
-        limits:
-          memory: "2Gi"
     yellow-fever:
-      silo:
-        requests:
-          memory: "1Gi"
-          cpu: "250m"
-        limits:
-          memory: "1Gi"
       lapis:
         requests:
           memory: "220Mi"
           cpu: "250m"
         limits:
           memory: "2Gi"
-    ebola-sudan:
       silo:
         requests:
           memory: "1Gi"
           cpu: "250m"
         limits:
           memory: "1Gi"
-      lapis:
-        requests:
-          memory: "220Mi"
-          cpu: "250m"
-        limits:
-          memory: "2Gi"
-defaultResources:
-  requests:
-    memory: "200Mi"
-    cpu: "200m"
-  limits:
-    memory: "1Gi"
-    cpu: "1000m"
 sequenceFlagging:
   github:
     issueTemplate: sequence-metadata-issue.md
