@@ -231,7 +231,9 @@ Requirements:
   newest the server publishes, and pins a reference that had none. Opt-in, because it is a
   behaviour change. Only the new entry: the one being superseded keeps the tag it has been
   processing with, which is why there are two. A reference it cannot rewrite -- a flow mapping,
-  say -- is reported rather than silently left alone.
+  say -- is reported rather than silently left alone. Tags are written **unquoted**, like every
+  hand-written one in values.yaml, unless YAML would then read them as something other than the
+  string (a bare date such as `2024-01-01`), in which case they are double-quoted.
 - **All modes** add `lineageSystemDefinitions[system][new] = <URL of the current highest
   version>` for every lineage system the organism references, then check that hierarchy
   against the new entry's datasets (assertion 11, for the new version only). If it misses any

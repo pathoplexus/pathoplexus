@@ -777,7 +777,7 @@ def _retag_to_newest(cfg: list[str], server: str, org_name: str) -> tuple[list[s
             old = m.group(2).strip("\"'")
             if newest and newest != old:
                 notes.append(f"{dataset}: {old} -> {newest}")
-                out.append(f'{m.group(1)}nextclade_dataset_tag: "{newest}"')
+                out.append(f"{m.group(1)}nextclade_dataset_tag: {_plain_scalar(newest)}")
                 continue
         out.append(line)
 
@@ -795,8 +795,19 @@ def _retag_to_newest(cfg: list[str], server: str, org_name: str) -> tuple[list[s
             newest = _newest_tag(ds, server, index_cache, notes, org_name)
             if newest:
                 notes.append(f"{ds}: was unpinned -> {newest}")
-                final.append(f'{m.group(1)}nextclade_dataset_tag: "{newest}"')
+                final.append(f"{m.group(1)}nextclade_dataset_tag: {_plain_scalar(newest)}")
     return final, notes
+
+
+def _plain_scalar(value: str) -> str:
+    """`value` unquoted, as every hand-written tag in values.yaml is -- unless YAML would
+    then read it as something other than that string (a bare date, say)."""
+    try:
+        if yaml.safe_load(f"k: {value}") == {"k": value}:
+            return value
+    except yaml.YAMLError:
+        pass
+    return json.dumps(value)
 
 
 def _newest_tag(

@@ -935,6 +935,22 @@ def test_update_datasets_retags_only_the_new_entry(tmp_path, fake_server, capsys
     assert "ds/L: NEW-L -> ZZ-NEWEST" in capsys.readouterr().out
 
 
+def test_update_datasets_writes_tags_unquoted_like_the_existing_ones(tmp_path, fake_server):
+    path = tmp_path / "plain.yaml"
+    path.write_text(MULTI_SEGMENT)
+    assert (
+        _run(path, "bump", "--expand-organisms", "seg", "--update-datasets", "--allow-triple-versions") == 0
+    )
+    assert "nextclade_dataset_tag: ZZ-NEWEST\n" in path.read_text()
+    assert '"ZZ-NEWEST"' not in path.read_text()
+
+
+def test_a_tag_yaml_would_misread_is_quoted():
+    assert pv._plain_scalar("2026-10-06--17-37-18Z") == "2026-10-06--17-37-18Z"
+    assert pv._plain_scalar("2024-01-01") == '"2024-01-01"'  # a bare date parses as a date
+    assert pv._plain_scalar("1.0") == '"1.0"'
+
+
 def test_update_datasets_pins_a_reference_that_had_no_tag(tmp_path, fake_server, capsys):
     """Picking up the newest is the point; leaving it unpinned would let it move again."""
     path = tmp_path / "unpinned.yaml"
