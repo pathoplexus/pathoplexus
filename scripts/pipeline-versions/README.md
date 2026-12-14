@@ -116,9 +116,10 @@ uv run scripts/pipeline-versions/pipeline_versions.py check
 ```
 
 `-q` shows errors only, `-v` adds info such as a newer dataset tag being available.
-`--skip-remote-checks` and `--skip-model-check` keep it offline. A check that could not run —
-loculus or a dataset server unreachable — is a warning, so a network blip does not block local
-work; `--strict` makes it an error, and CI runs with it.
+`--skip-remote-checks` and `--skip-model-check` keep it offline; the summary line then names
+what was left out, e.g. `OK (skipped: remote checks, model check)`. A check that could not run —
+loculus, a dataset server or a lineage URL unreachable — is an **error** (`could not reach …`):
+not having checked never reads as a pass.
 
 It also confirms that every nextclade dataset named actually exists on its server and carries
 the tag pinned, and that every lineage definition URL resolves — neither is knowable from the
@@ -147,7 +148,7 @@ tree rather than their sum. Extracted value sets are also cached in
 `${XDG_CACHE_HOME:-~/.cache}/pathoplexus-pipeline-versions` (a tag is immutable, so they cannot
 go stale), which helps repeated local runs but not CI.
 
-Runs with `--strict` on every PR touching `loculus_values/**` via `helm-template-check.yml`. It catches what
+Runs on every PR touching `loculus_values/**` via `helm-template-check.yml`. It catches what
 `helm template` cannot: a pipeline entry that silently lost `segments:` to a shallow merge-key
 override, and a `lineageSystemDefinitions` version key whose absence only surfaces inside the
 SILO importer at runtime.
@@ -177,8 +178,8 @@ messages — and it cannot drift, because it *is* the model, at the version bein
 
 The commit is fetched shallow into `${XDG_CACHE_HOME:-~/.cache}/pathoplexus-pipeline-versions`
 and reused, so only the first run touches the network. `--loculus <path>` uses an existing clone
-instead; offline with no cache, the step is skipped with a warning (an error under `--strict`)
-and the rest of `check` still runs. `--skip-model-check` turns it off outright.
+instead; offline with no cache, the step fails with an error and the rest of `check` still
+runs. `--skip-model-check` turns it off outright.
 
 Everything it reports is an **error**, unknown keys included: pydantic drops them, so the config
 reads as configured while doing nothing. It also checks the entry's own keys — `configFiles:` instead of

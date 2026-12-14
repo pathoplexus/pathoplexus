@@ -281,9 +281,10 @@ already have decided about. A tag that is merely no longer newest is info, and o
 **Network.** Assertions 8b--8e reach out: 8b fetches the pinned loculus commit (shallow, cached
 per user in `${XDG_CACHE_HOME:-~/.cache}/pathoplexus-pipeline-versions` -- per user because the
 model is imported from it), 8c reads each dataset server's `index.json`, 8d HEADs each URL. A
-fetch that fails is a warning, not an error, so a transient outage is not indistinguishable
-from a broken config. `--strict` makes it an error; CI runs with it, because a gate that could
-not check must not pass. `--skip-model-check` and `--skip-remote-checks` disable them; `bump` and `prune`
+fetch that fails is an **error** worded `could not reach …`: a gate that could not check must
+not pass, locally or in CI. `--skip-model-check` and `--skip-remote-checks` disable them, and
+the summary line then names what was skipped -- `OK (skipped: remote checks, model check)` --
+never what did run; `bump` and `prune`
 run neither, since they copy config verbatim and should not need the network to write a file.
 
 **A refusal aborts the whole run.** Every organism's problem is collected and reported, then
@@ -370,9 +371,10 @@ hierarchy URL, and a superseded-but-still-running version whose pairing is broke
 failure.
 
 Anything it cannot resolve — an input not read from a reference tree, a multi-segment organism
-whose lineage field names no segment, an unreachable tree or hierarchy — is a **warning**,
-following the same split as the other remote checks: definite breakage is an error, unknowable
-is a warning. Guessing a segment would invent exactly the false errors scoping exists to avoid.
+whose lineage field names no segment — is a **warning** because the config does not say what
+to compare. Guessing a segment would invent exactly the false errors scoping exists to avoid.
+An unreachable tree or hierarchy is an **error** (`could not reach …`), like every other check
+that could not run, because the comparison is well defined but could not be made.
 
 Assertion 11 is the only expensive one: it downloads a reference tree per dataset per tag, and
 they run to several MB (mpox's is ~5.6 MB, dengue has four). Two things keep that bearable, and

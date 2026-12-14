@@ -953,8 +953,8 @@ def test_remote_check_catches_an_unreachable_lineage_url(tmp_path, fake_server, 
     assert "is 404 at" in capsys.readouterr().err
 
 
-def test_strict_fails_when_the_model_check_could_not_run(tmp_path, monkeypatch, capsys):
-    """Offline locally, a skipped check is a warning. In CI it must not pass."""
+def test_a_model_check_that_could_not_run_is_an_error(tmp_path, monkeypatch, capsys):
+    """Not having checked must never read as a pass, locally or in CI."""
 
     def unreachable(ref):
         raise pv.Problem("could not fetch loculus")
@@ -962,13 +962,13 @@ def test_strict_fails_when_the_model_check_could_not_run(tmp_path, monkeypatch, 
     monkeypatch.setattr(pv, "_fetch_loculus", unreachable)
     path = tmp_path / "seg.yaml"
     path.write_text(MULTI_SEGMENT)
-    assert _run(path, "check", "--skip-remote-checks") == 0
-    assert "skipped configFile model validation" in capsys.readouterr().out
-    assert _run(path, "check", "--skip-remote-checks", "--strict") == 1
-    assert "skipped configFile model validation" in capsys.readouterr().err
+    assert _run(path, "check", "--skip-remote-checks") == 1
+    err = capsys.readouterr().err
+    assert "could not run the configFile model check" in err
+    assert "FAILED (skipped: remote checks):" in err
 
 
-def test_strict_fails_when_a_server_could_not_be_reached(tmp_path, monkeypatch, capsys):
+def test_an_unreachable_server_is_an_error(tmp_path, monkeypatch, capsys):
     def down(url, **kw):
         raise requests.ConnectionError("down")
 
@@ -976,12 +976,17 @@ def test_strict_fails_when_a_server_could_not_be_reached(tmp_path, monkeypatch, 
     monkeypatch.setattr(requests, "head", down)
     path = tmp_path / "lin.yaml"
     path.write_text(MULTI_LINEAGE)
-    assert _run(path, "check", "--skip-model-check") == 0
-    assert "could not read" in capsys.readouterr().out
-    assert _run(path, "check", "--skip-model-check", "--strict") == 1
-    err = capsys.readouterr().err
-    assert "could not read" in err
-    assert "could not reach" in err
+    assert _run(path, "check", "--skip-model-check") == 1
+    captured = capsys.readouterr()
+    assert "could not reach" in captured.err
+    assert "could not" not in captured.out  # never a warning
+
+
+def test_the_summary_names_what_was_skipped_and_only_that(work, capsys):
+    assert _run(work, "check", "--skip-model-check", "--skip-remote-checks") == 0
+    out = capsys.readouterr().out
+    assert "OK (skipped: remote checks, model check): " in out
+    assert "structural" not in out
 
 
 # ----------------------------------------------------------------------- anchors
@@ -1565,7 +1570,7 @@ def test_coverage_accepts_a_hierarchy_that_defines_more_than_the_dataset_assigns
 
 def test_coverage_reads_the_tree_file_named_by_pathogen_json(tmp_path, fake_datasets, capsys):
     """ds/S's tree is `cov_tree.json`, as marburg's is `marburg_tree.json`. Hardcoding
-    `tree.json` would 404 and downgrade the whole check to a warning."""
+    `tree.json` would 404 and fail the check as unreachable."""
     _run(_coverage(tmp_path), "check", "--skip-model-check")
     captured = capsys.readouterr()
     assert "could not read the reference tree" not in captured.out

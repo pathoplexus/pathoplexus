@@ -36,10 +36,9 @@ jobs:
       - uses: astral-sh/setup-uv@v5
 
       # `check` fetches the pinned loculus commit itself, so no checkout is needed here.
-      # --strict: a check that could not run (loculus or a dataset server unreachable)
-      # fails the job instead of passing with a warning.
+      # A check that could not run (loculus or a dataset server unreachable) is an error.
       - name: Check preprocessing pipeline version config
-        run: uv run scripts/pipeline-versions/pipeline_versions.py check --strict
+        run: uv run scripts/pipeline-versions/pipeline_versions.py check
 
       # Reuses the loculus commit the step above fetched, so the model tests run too.
       - name: Test the checker itself
