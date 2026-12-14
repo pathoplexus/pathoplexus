@@ -19,7 +19,7 @@ We use [Nextclade](https://docs.nextstrain.org/projects/nextclade/en/stable/user
 - Quality control (QC) scoring, based on Nextclade's quality metrics (e.g. frame shifts, premature stop codons, and other alignment quality indicators).
 - Assignment of specific clades/lineages.
 
-A sequence is rejected if it cannot be identified (via seed-matching) as the specified pathogen.
+A sequence is rejected by the pre-processing pipeline if it cannot be identified (via seed-matching and/or alignment) as the specified pathogen. In such cases an error message is shown, explaining the reason for rejection.
 
 
 ## Metadata
