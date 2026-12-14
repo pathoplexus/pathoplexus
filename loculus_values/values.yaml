@@ -1942,7 +1942,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &ebolaZaireTaxon
+          <<: &ebolaZaireEmblFields
             scientific_name: "Zaire ebolavirus"
             molecule_type: "genomic RNA"
           taxon_id: 186538
@@ -1952,7 +1952,7 @@ organisms:
         version:
           - 32
         configFile:
-          <<: [*preprocessingConfigFile, *ebolaZaireTaxon]
+          <<: [*preprocessingConfigFile, *ebolaZaireEmblFields]
           segments:
             - name: main
               references:
@@ -2007,7 +2007,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &ebolaSudanTaxon
+          <<: &ebolaSudanEmblFields
             scientific_name: "Sudan ebolavirus"
             molecule_type: "genomic RNA"
           taxon_id: 186540
@@ -2016,7 +2016,7 @@ organisms:
         version:
           - 29
         configFile:
-          <<: [*preprocessingConfigFile, *ebolaSudanTaxon]
+          <<: [*preprocessingConfigFile, *ebolaSudanEmblFields]
           segments:
             - name: main
               references:
@@ -2113,7 +2113,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &ebolaBdbvTaxon
+          <<: &ebolaBdbvEmblFields
             scientific_name: "Bundibugyo virus"
             molecule_type: "genomic RNA"
           taxon_id: 565995
@@ -2122,7 +2122,7 @@ organisms:
         version:
           - 8
         configFile:
-          <<: [*preprocessingConfigFile, *ebolaBdbvTaxon]
+          <<: [*preprocessingConfigFile, *ebolaBdbvEmblFields]
           segments:
             - name: main
               references:
@@ -2502,7 +2502,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &westNileTaxon
+          <<: &westNileEmblFields
             scientific_name: "West Nile virus"
             molecule_type: "genomic RNA"
           taxon_id: 11082
@@ -2511,7 +2511,7 @@ organisms:
         version:
           - 30
         configFile:
-          <<: [*preprocessingConfigFile, *westNileTaxon]
+          <<: [*preprocessingConfigFile, *westNileEmblFields]
           segments:
             - name: main
               references:
@@ -2604,7 +2604,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &andvTaxon
+          <<: &andvEmblFields
             scientific_name: "Orthohantavirus andesense"
             molecule_type: "genomic RNA"
           taxon_id: 1980456
@@ -2613,7 +2613,7 @@ organisms:
         version:
           - 9
         configFile:
-          <<: [*preprocessingConfigFile, *andvTaxon]
+          <<: [*preprocessingConfigFile, *andvEmblFields]
           alignment_requirement: ANY
           segment_classification_method: minimizer
           minimizer_url: "https://pathoplexus.github.io/reference_store/andv/segment-minimizer.json"
@@ -2759,7 +2759,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &cchfTaxon
+          <<: &cchfEmblFields
             scientific_name: "Orthonairovirus haemorrhagiae"
             molecule_type: "genomic RNA"
           taxon_id: 3052518
@@ -2768,7 +2768,7 @@ organisms:
         version:
           - 26
         configFile:
-          <<: [*preprocessingConfigFile, *cchfTaxon]
+          <<: [*preprocessingConfigFile, *cchfEmblFields]
           log_level: DEBUG
           segments:
             - name: L
@@ -2927,7 +2927,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &mpoxTaxon
+          <<: &mpoxEmblFields
             scientific_name: "Monkeypox virus"
             molecule_type: "genomic DNA"
           taxon_id: 10244
@@ -2937,7 +2937,7 @@ organisms:
         version:
           - 29
         configFile:
-          <<: [*preprocessingConfigFile, *mpoxTaxon]
+          <<: [*preprocessingConfigFile, *mpoxEmblFields]
           batch_size: 5
           segments:
             - name: main
@@ -3546,7 +3546,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &rsvATaxon
+          <<: &rsvAEmblFields
             scientific_name: "Human respiratory syncytial virus A"
             molecule_type: "genomic RNA"
           taxon_id: 208893
@@ -3556,7 +3556,7 @@ organisms:
           - 24
         replicas: 1
         configFile:
-          <<: [*preprocessingConfigFile, *rsvATaxon]
+          <<: [*preprocessingConfigFile, *rsvAEmblFields]
           segments:
             - name: main
               references:
@@ -3670,7 +3670,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &rsvBTaxon
+          <<: &rsvBEmblFields
             scientific_name: "Human respiratory syncytial virus B"
             molecule_type: "genomic RNA"
           taxon_id: 208895
@@ -3680,7 +3680,7 @@ organisms:
           - 25
         replicas: 1
         configFile:
-          <<: [*preprocessingConfigFile, *rsvBTaxon]
+          <<: [*preprocessingConfigFile, *rsvBEmblFields]
           segments:
             - name: main
               references:
@@ -3783,7 +3783,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &hmpvTaxon
+          <<: &hmpvEmblFields
             scientific_name: "Human metapneumovirus"
             molecule_type: "genomic RNA"
           taxon_id: 162145
@@ -3793,7 +3793,7 @@ organisms:
         version:
           - 26
         configFile:
-          <<: [*preprocessingConfigFile, *hmpvTaxon]
+          <<: [*preprocessingConfigFile, *hmpvEmblFields]
           segments:
             - name: main
               references:
@@ -3906,7 +3906,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &measlesTaxon
+          <<: &measlesEmblFields
             scientific_name: "Measles morbillivirus"
             molecule_type: "genomic RNA"
           taxon_id: 11234
@@ -3916,7 +3916,7 @@ organisms:
           - 29
         replicas: 1
         configFile:
-          <<: [*preprocessingConfigFile, *measlesTaxon]
+          <<: [*preprocessingConfigFile, *measlesEmblFields]
           segments:
             - name: main
               references:
@@ -4003,7 +4003,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &marburgTaxon
+          <<: &marburgEmblFields
             scientific_name: "Orthomarburgvirus marburgense"
             molecule_type: "viral cRNA"
           taxon_id: 3052505
@@ -4013,7 +4013,7 @@ organisms:
           - 27
         replicas: 1
         configFile:
-          <<: [*preprocessingConfigFile, *marburgTaxon]
+          <<: [*preprocessingConfigFile, *marburgEmblFields]
           segments:
             - name: main
               references:
@@ -4127,7 +4127,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &yellowFeverTaxon
+          <<: &yellowFeverEmblFields
             scientific_name: "Yellow fever virus"
             molecule_type: "genomic RNA"
           taxon_id: 11089
@@ -4136,7 +4136,7 @@ organisms:
         version:
           - 32
         configFile:
-          <<: [*preprocessingConfigFile, *yellowFeverTaxon]
+          <<: [*preprocessingConfigFile, *yellowFeverEmblFields]
           segments:
             - name: main
               references:
@@ -4240,7 +4240,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &zikaTaxon
+          <<: &zikaEmblFields
             scientific_name: "Zika virus"
             molecule_type: "genomic RNA"
           taxon_id: 64320
@@ -4249,7 +4249,7 @@ organisms:
         version:
           - 2
         configFile:
-          <<: [*preprocessingConfigFile, *zikaTaxon]
+          <<: [*preprocessingConfigFile, *zikaEmblFields]
           segments:
             - name: main
               references:
@@ -4356,7 +4356,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &chikungunyaTaxon
+          <<: &chikungunyaEmblFields
             scientific_name: "Chikungunya virus"
             molecule_type: "genomic RNA"
           taxon_id: 37124
@@ -4365,7 +4365,7 @@ organisms:
         version:
           - 1
         configFile:
-          <<: [*preprocessingConfigFile, *chikungunyaTaxon]
+          <<: [*preprocessingConfigFile, *chikungunyaEmblFields]
           segments:
             - name: main
               references:
@@ -4467,7 +4467,7 @@ organisms:
     enaDeposition:
       singleReference:
         configFile:
-          <<: &oropoucheTaxon
+          <<: &oropoucheEmblFields
             scientific_name: "Orthobunyavirus oropoucheense"
             molecule_type: "genomic RNA"
           taxon_id: 3052429
@@ -4476,7 +4476,7 @@ organisms:
         version:
           - 1
         configFile:
-          <<: [*preprocessingConfigFile, *oropoucheTaxon]
+          <<: [*preprocessingConfigFile, *oropoucheEmblFields]
           segments:
             - name: L
               references:
