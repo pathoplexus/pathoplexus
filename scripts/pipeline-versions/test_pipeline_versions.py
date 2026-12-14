@@ -1686,6 +1686,14 @@ def test_stacking_a_third_version_is_expand_only(work, capsys, mode):
     assert "prune could not collapse the result" in err
 
 
+@pytest.mark.parametrize("mode", ["inherit", "append"])
+def test_update_datasets_needs_expand(work, capsys, mode):
+    before = work.read_text()
+    assert _run(work, "bump", "--organisms", "dengue", "--mode", mode, "--update-datasets") == 1
+    assert work.read_text() == before
+    assert "--update-datasets needs --mode expand" in capsys.readouterr().err
+
+
 def test_a_stacked_expand_bump_can_be_pruned(work):
     assert _run(work, "bump", "--organisms", "mpox", "--mode", "expand", "--allow-triple-versions") == 0
     assert _run(work, "prune", "--organisms", "mpox") == 0

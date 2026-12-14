@@ -2,14 +2,14 @@
 # /// script
 # requires-python = ">=3.14"
 # dependencies = ["PyYAML>=6.0", "pydantic>=2",
-#                 # only for `check --loculus`, which imports the preprocessing config
-#                 # model; these are its transitive imports at the pinned version.
+#                 # for the configFile model check, which imports the preprocessing
+#                 # config module; these are its transitive imports at the pinned version.
 #                 "requests", "unidecode", "pyjwt", "python-dateutil", "pytz", "pandas",
 #                 "biopython"]
 # ///
 """Manage preprocessing pipeline versions in loculus_values/values.yaml.
 
-Three subcommands:
+Four subcommands:
 
   status  Show each organism's pipeline versions, replicas, dataset tags and
           lineage keys.
@@ -556,6 +556,13 @@ def plan_bump(
             f"{org_name}), not --mode {mode}: prune could not collapse the result, because the "
             f"new {mode} entry would depend on an entry prune removes"
         )
+    # Only expand writes the dataset references into the new entry, the one place a tag
+    # can change without touching the entry being superseded.
+    if update_datasets and mode != "expand":
+        raise Problem(
+            f"{org_name}: --update-datasets needs --mode expand (or --expand-organisms "
+            f"{org_name}), not --mode {mode}"
+        )
 
     new_version = org.max_version + 1
     target = max(org.items, key=lambda i: i.max_version)
@@ -897,7 +904,7 @@ def _plan_lineage_bump(doc: Doc, org: Organism, new_version: int) -> list[Edit]:
             Edit(
                 line + 1,
                 line + 1,
-                [f"    {new_version}: {url}"],
+                [f"{' ' * _indent(doc.lines[line])}{new_version}: {url}"],
                 f"{org.name}: lineageSystemDefinitions.{system}.{new_version} added (same URL as {cur})",
             )
         )
@@ -936,7 +943,7 @@ def plan_lineage_todo(doc: Doc, organisms: list[str]) -> tuple[list[Edit], list[
             Edit(
                 line,
                 line + 1,
-                [f"    {unit.version}: {LINEAGE_TODO}"],
+                [f"{' ' * _indent(doc.lines[line])}{unit.version}: {LINEAGE_TODO}"],
                 f"{unit.system}.{unit.version}: lineage hierarchy URL not set. {url} misses "
                 f"{len(missing)} lineage(s), e.g. {_examples(missing, 3)}",
             )
@@ -1348,6 +1355,7 @@ def run_check(
                     # bump writes this when the copied hierarchy does not cover the new
                     # entry's datasets; SILO would fail to fetch it.
                     errors.append(f"{system}.{v}: lineage hierarchy URL not set ({LINEAGE_TODO})")
+            # 6. A lineage key that no pipeline entry uses is a leftover.
             for v in sorted(block):
                 if v not in org.versions:
                     warnings.append(
@@ -1355,8 +1363,6 @@ def run_check(
                         f"(no pipeline entry uses version {v})"
                     )
 
-        # 7. Anchors with no referent. An anchor exists to be aliased, so one that is not
-        #    is either a leftover or a sign that the alias meant to use it went missing.
         # 8. An unpinned nextclade dataset. The pipeline version is meant to identify a
         #    config, but a reference with no `nextclade_dataset_tag` follows whatever
         #    nextclade currently serves, so the effective config can change underneath a
@@ -1369,6 +1375,8 @@ def run_check(
                     f"so its dataset is not pinned to this pipeline version."
                 )
 
+        # 9. Anchors with no referent. An anchor exists to be aliased, so one that is not
+        #    is either a leftover or a sign that the alias meant to use it went missing.
         for item in org.items:
             for anchor in _anchors_in(doc, item.start, item.end):
                 if not doc.anchors.uses.get(anchor):
@@ -1376,7 +1384,7 @@ def run_check(
                         f"{name}: anchor &{anchor} is defined but never aliased. "
                         f"Run `pipeline_versions.py prune` to remove it."
                     )
-                # 9. `- &name key: value` binds the anchor to the key scalar, not the
+                # 10. `- &name key: value` binds the anchor to the key scalar, not the
                 #    mapping, so the alias silently resolves to the string "key". The
                 #    anchor has to be alone on the line.
                 line = doc.lines[doc.anchors.defs[anchor]]
@@ -1403,7 +1411,7 @@ def run_check(
             # that could not run is an error: not having checked must never read as a pass.
             errors.append(f"could not run the configFile model check: {exc}")
 
-    # 10. Everything above is local. These two are not knowable from the file alone: a
+    # 8c-8e. Everything above is local. These two are not knowable from the file alone: a
     #     misspelled dataset name, or a tag that was never published, only shows up when
     #     preprocessing tries to fetch it.
     #
@@ -1472,7 +1480,7 @@ class Ref:
         (`config.py: if ds.nextclade_dataset_server is None: ... = self.nextclade_dataset_server`),
         whereas the dataset is otherwise built from `reference.model_dump()` alone. Config
         has no `nextclade_dataset_tag` field, so one written at configFile level is
-        silently dropped by pydantic -- see CONFIG_ONLY_KEYS.
+        silently dropped by pydantic. The configFile model check reports it.
         """
         if key in CONFIG_FALLBACK_KEYS:
             return self.ref.get(key) or self.config_file.get(key)
@@ -1697,7 +1705,8 @@ def _tree_values(server: str, dataset: str, tag: str, attr: str) -> set[str]:
 
     Only the extracted value set is cached, not the tree: a tag is immutable, so the
     result cannot go stale, and the trees themselves run to several MB. This helps
-    repeated local runs only -- CI starts with an empty temp dir every time.
+    repeated local runs only. The cache is under the user's home directory, which starts
+    empty on every CI runner.
     """
     import requests  # noqa: PLC0415  (only this code path needs it)
 
