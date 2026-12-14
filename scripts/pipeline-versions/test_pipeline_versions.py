@@ -192,14 +192,17 @@ def test_bump_names_a_new_anchor_after_its_organism(work):
 
 def test_bump_qualifies_an_anchor_name_already_taken_within_the_organism(work):
     """mpox mid-bump: entry 27 already holds `mpoxPreprocessing`, so entry 28 needs
-    a distinct name. The suffix is temporary -- prune removes the entry carrying it."""
-    assert _run(work, "bump", "--organisms", "mpox", "--allow-triple-versions") == 0
-    anchors = [i.anchor for i in pv.load(work).organisms["mpox"].items]
-    assert anchors[:2] == ["mpoxPreprocessing", "mpoxPreprocessingV28"]
+    a distinct name. The suffix is temporary -- prune removes the entry carrying it.
+    bump no longer stacks an inherit entry, so this calls the helper directly."""
+    doc = pv.load(work)
+    target = doc.organisms["mpox"].items[1]
+    anchor, edits = pv._ensure_anchor(doc, "mpox", target)
+    assert anchor == "mpoxPreprocessingV28"
+    assert edits[0].new[0].strip() == "- &mpoxPreprocessingV28"
 
 
 def test_bump_adds_the_lineage_version_key(work):
-    assert _run(work, "bump", "--organisms", "mpox", "--allow-triple-versions") == 0
+    assert _run(work, "bump", "--organisms", "mpox", "--mode", "expand", "--allow-triple-versions") == 0
     assert 29 in pv.load(work).lineage["mpoxOutbreakLineage"]
 
 
@@ -222,7 +225,9 @@ def test_bumped_entry_inherits_the_full_config(work, org):
     """
     before = yaml.safe_load(work.read_text())["organisms"][org]["preprocessing"]
     # mpox is mid-bump in BASE, so stacking a third version is the only way to cover it.
-    if _run(work, "bump", "--organisms", org, "--allow-triple-versions") != 0:
+    # Stacking a third version is expand-only, so mpox is bumped that way.
+    multi = ["--mode", "expand"] if len(pv.load(work).organisms[org].versions) > 1 else []
+    if _run(work, "bump", "--organisms", org, "--allow-triple-versions", *multi) != 0:
         pytest.skip(f"{org}: bump not applicable")
     entries = yaml.safe_load(work.read_text())["organisms"][org]["preprocessing"]
     assert len(entries) == len(before) + 1
@@ -1665,12 +1670,30 @@ def test_bump_refuses_an_organism_that_already_runs_two_versions(work, capsys):
 
 
 def test_allow_triple_versions_stacks_on_purpose(work):
-    assert _run(work, "bump", "--organisms", "mpox", "--allow-triple-versions") == 0
+    assert _run(work, "bump", "--organisms", "mpox", "--mode", "expand", "--allow-triple-versions") == 0
     assert _versions(work, "mpox") == [27, 28, 29]
 
 
+@pytest.mark.parametrize("mode", ["inherit", "append"])
+def test_stacking_a_third_version_is_expand_only(work, capsys, mode):
+    """An inherit entry merges an anchor on an entry prune removes, so prune could never
+    collapse the three versions again."""
+    before = work.read_text()
+    assert _run(work, "bump", "--organisms", "mpox", "--mode", mode, "--allow-triple-versions") == 1
+    assert work.read_text() == before
+    err = capsys.readouterr().err
+    assert "stacking a third version needs --mode expand" in err
+    assert "prune could not collapse the result" in err
+
+
+def test_a_stacked_expand_bump_can_be_pruned(work):
+    assert _run(work, "bump", "--organisms", "mpox", "--mode", "expand", "--allow-triple-versions") == 0
+    assert _run(work, "prune", "--organisms", "mpox") == 0
+    assert _versions(work, "mpox") == [29]
+
+
 def test_check_rejects_more_than_two_versions(work, capsys):
-    assert _run(work, "bump", "--organisms", "mpox", "--allow-triple-versions") == 0
+    assert _run(work, "bump", "--organisms", "mpox", "--mode", "expand", "--allow-triple-versions") == 0
     assert _run(work, "check", "--organisms", "mpox", *OFFLINE) == 1
     assert "declares 3 pipeline versions ([27, 28, 29]); at most two" in capsys.readouterr().err
     assert _run(work, "check", "--organisms", "mpox", "--allow-triple-versions", *OFFLINE) == 0

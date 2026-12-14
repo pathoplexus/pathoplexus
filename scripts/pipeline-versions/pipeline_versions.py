@@ -548,6 +548,15 @@ def plan_bump(
             f"{org_name} runs {running}: prune first once {org.max_version} has finished "
             f"reprocessing (or pass --allow-triple-versions to stack another version on purpose)"
         )
+    # Stacked on purpose: only a self-contained expand entry. An inherit entry merges the
+    # anchor of an entry prune would remove, and prune cannot re-point that merge key, so
+    # the three versions could never be collapsed again.
+    if len(org.versions) > 1 and mode != "expand":
+        raise Problem(
+            f"{org_name}: stacking a third version needs --mode expand (or --expand-organisms "
+            f"{org_name}), not --mode {mode}: prune could not collapse the result, because a "
+            f"{mode} entry depends on an entry prune removes"
+        )
 
     new_version = org.max_version + 1
     target = max(org.items, key=lambda i: i.max_version)

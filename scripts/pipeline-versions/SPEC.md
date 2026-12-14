@@ -194,7 +194,9 @@ The lifecycle is **bump -> reprocess -> prune**. bump **refuses** an organism th
 declares more than one version, naming them and the one to wait for (`dengue runs 34, 35: prune
 first once 35 has finished reprocessing`); a second bump before the prune would leave three sets
 of pods and a superseded version nobody meant to keep. `--allow-triple-versions` stacks one on
-purpose. Like every refusal it aborts the whole run.
+purpose, and only with `--mode expand`. bump refuses `inherit` and `append` there because an
+inherit entry merges the anchor of an entry that prune removes. prune cannot re-point that merge
+key and could never collapse the three versions again. Like every refusal it aborts the whole run.
 
 | mode | shape | when |
 |---|---|---|

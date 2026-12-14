@@ -92,7 +92,9 @@ error: dengue runs 34, 35: prune first once 35 has finished reprocessing (or pas
 ```
 
 and `check` fails on any organism declaring more than two. `--allow-triple-versions` overrides
-both (on `bump` and `check`; `check` then reports it as a warning).
+both (on `bump` and `check`; `check` then reports it as a warning). A stacked third version
+must be an expand bump: bump refuses `--mode inherit` (and `append`) there, because prune could
+not collapse the result.
 
 Pick the shape by what is actually changing:
 
