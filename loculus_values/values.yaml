@@ -113,7 +113,7 @@ lineageSystemDefinitions:
   marburg:
     27: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/marburg/2025-09-09--12-13-13Z/lineages.yaml
   dengue:
-    34: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/dengue/all/2025-09-09--12-13-13Z/lineages.yaml
+    34: https://raw.githubusercontent.com/pathoplexus/silo-lineage-hierarchy-definitions/6616cd7edc62cff44e0ebbe42012a2462b4c69cf/definitions/dengue/all/2025-09-09--12-13-13Z/lineages.yaml
 defaultOrganismConfig: &defaultOrganismConfig
   schema: &schema
     submissionDataTypes: &defaultSubmissionDataTypes
