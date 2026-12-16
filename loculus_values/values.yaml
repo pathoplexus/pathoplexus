@@ -102,16 +102,22 @@ zstdCompressionLevel: 15
 lineageSystemDefinitions:
   mpoxOutbreakLineage:
     29: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/mpox/2026-07-07--14-07-11Z/outbreak-lineages.yaml
+    30: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/mpox/2026-07-07--14-07-11Z/outbreak-lineages.yaml
   rsv-a:
     24: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/rsv-a/2025-08-25--09-00-35Z/lineages.yaml
+    25: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/rsv-a/2025-08-25--09-00-35Z/lineages.yaml
   rsv-b:
     25: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/rsv-b/2025-08-25--09-00-35Z/lineages.yaml
+    26: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/rsv-b/2025-08-25--09-00-35Z/lineages.yaml
   hmpv:
     26: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/hmpv/2025-09-09--12-13-13Z/lineages.yaml
+    27: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/hmpv/2025-09-09--12-13-13Z/lineages.yaml
   cchfS:
     26: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/cchf/S/2025-09-24--07-29-03Z/lineages.yaml
+    27: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/cchf/S/2025-09-24--07-29-03Z/lineages.yaml
   marburg:
     27: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/marburg/2025-09-09--12-13-13Z/lineages.yaml
+    28: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/marburg/2025-09-09--12-13-13Z/lineages.yaml
   dengue:
     34: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/dengue/all/2025-09-09--12-13-13Z/lineages.yaml
     35: https://pathoplexus.github.io/silo-lineage-hierarchy-definitions/definitions/dengue/all/2026-10-06--17-37-18Z/lineages.yaml
@@ -1671,7 +1677,7 @@ defaultOrganismConfig: &defaultOrganismConfig
       - name: insdcRawReadsAccession
         displayName: Raw reads accession
         customDisplay:
-          type: link
+          type: commaSeparatedLinks
           url: "https://www.ncbi.nlm.nih.gov/sra/?term=__value__"
         header: "INSDC"
         orderOnDetailsPage: 1120
@@ -1685,6 +1691,36 @@ defaultOrganismConfig: &defaultOrganismConfig
             accession: insdcRawReadsAccession
           args:
             accession_type: raw_reads
+      - name: nextcladeDatasetName
+        type: string
+        header: "Alignment and QC metrics"
+        noInput: true
+        perSegment: true
+        displayName: "Nextclade dataset"
+        definition: "Nextclade dataset used to process the sequence."
+        hideOnSequenceDetailsPage: true
+        preprocessing:
+          inputs: {input: NEXTCLADE_DATASET_NAME}
+      - name: nextcladeDatasetTag
+        type: string
+        header: "Alignment and QC metrics"
+        noInput: true
+        perSegment: true
+        displayName: "Nextclade dataset tag"
+        definition: "Version tag of the Nextclade dataset used to process the sequence."
+        hideOnSequenceDetailsPage: true
+        preprocessing:
+          inputs: {input: NEXTCLADE_DATASET_TAG}
+      - name: nextcladeDatasetServer
+        type: string
+        header: "Alignment and QC metrics"
+        noInput: true
+        perSegment: true
+        displayName: "Nextclade dataset server"
+        definition: "Server that hosts the Nextclade dataset used to process the sequence."
+        hideOnSequenceDetailsPage: true
+        preprocessing:
+          inputs: {input: NEXTCLADE_DATASET_SERVER}
       - name: totalSnps
         type: int
         definition: "Total count of nucleotide substitutions."
@@ -1948,7 +1984,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 186538
     preprocessing:
-      - <<: *preprocessing
+      - &ebolaZairePreprocessing
+        <<: *preprocessing
         replicas: 1
         version:
           - 32
@@ -1961,6 +1998,10 @@ organisms:
                   nextclade_dataset_name: nextstrain/orthoebolavirus/ebov
                   nextclade_dataset_tag: "2025-09-24--07-29-03Z"
                   genes: [NP, VP35, VP40, GP, sGP, ssGP, VP30, VP24, L]
+      - <<: *ebolaZairePreprocessing
+        replicas: 1
+        version:
+          - 33
     referenceGenomes:
       - name: "main"
         references:
@@ -2013,7 +2054,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 186540
     preprocessing:
-      - <<: *preprocessing
+      - &ebolaSudanPreprocessing
+        <<: *preprocessing
         version:
           - 29
         configFile:
@@ -2025,6 +2067,10 @@ organisms:
                   nextclade_dataset_name: nextstrain/orthoebolavirus/sudv
                   nextclade_dataset_tag: "2025-09-24--07-29-03Z"
                   genes: [NP, VP35, VP40, GP, sGP, ssGP, VP30, VP24, L]
+      - <<: *ebolaSudanPreprocessing
+        replicas: 1
+        version:
+          - 30
     ingest:
       <<: *ingest
       configFile:
@@ -2119,7 +2165,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 565995
     preprocessing:
-      - <<: *preprocessing
+      - &ebolaBdbvPreprocessing
+        <<: *preprocessing
         version:
           - 8
         configFile:
@@ -2131,6 +2178,10 @@ organisms:
                   nextclade_dataset_name: nextstrain/orthoebolavirus/bdbv
                   nextclade_dataset_tag: "2026-05-18--20-09-34Z"
                   genes: [NP, VP35, VP40, GP, GP_003, VP30, VP24, L]
+      - <<: *ebolaBdbvPreprocessing
+        replicas: 1
+        version:
+          - 9
     ingest:
       <<: *ingest
       configFile:
@@ -2537,7 +2588,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 11082
     preprocessing:
-      - <<: *preprocessing
+      - &westNilePreprocessing
+        <<: *preprocessing
         version:
           - 30
         configFile:
@@ -2549,6 +2601,10 @@ organisms:
                 nextclade_dataset_name: nextstrain/wnv/all-lineages
                 nextclade_dataset_tag: "2026-03-04--12-40-26Z"
                 genes: [capsid, prM, env, NS1, NS2A, NS2B, NS3, NS4A, 2K, NS4B, NS5]
+      - <<: *westNilePreprocessing
+        replicas: 1
+        version:
+          - 31
     ingest:
       <<: *ingest
       configFile:
@@ -2639,7 +2695,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 1980456
     preprocessing:
-      - <<: *preprocessing
+      - &andvPreprocessing
+        <<: *preprocessing
         version:
           - 9
         configFile:
@@ -2666,6 +2723,10 @@ organisms:
                   nextclade_dataset_name: nextstrain/orthohantavirus/andv/s
                   nextclade_dataset_tag: "2026-05-29--13-46-38Z"
                   genes: ["N", NSs]
+      - <<: *andvPreprocessing
+        replicas: 1
+        version:
+          - 10
     ingest:
       <<: *ingest
       configFile:
@@ -2794,7 +2855,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 3052518
     preprocessing:
-      - <<: *preprocessing
+      - &cchfPreprocessing
+        <<: *preprocessing
         version:
           - 26
         configFile:
@@ -2820,6 +2882,10 @@ organisms:
                 nextclade_dataset_tag: "2025-09-24--07-29-03Z"
                 genes: [NP]
           segment_classification_method: "align"
+      - <<: *cchfPreprocessing
+        replicas: 1
+        version:
+          - 27
     ingest:
       <<: *ingest
       configFile:
@@ -2962,7 +3028,8 @@ organisms:
             molecule_type: "genomic DNA"
           taxon_id: 10244
     preprocessing:
-      - <<: *preprocessing
+      - &mpoxPreprocessing
+        <<: *preprocessing
         replicas: 1
         version:
           - 29
@@ -3151,6 +3218,10 @@ organisms:
                   - OPG208
                   - OPG209
                   - OPG210
+      - <<: *mpoxPreprocessing
+        replicas: 3
+        version:
+          - 30
     ingest:
       <<: *ingest
       configFile:
@@ -3581,7 +3652,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 208893
     preprocessing:
-      - <<: *preprocessing
+      - &rsvAPreprocessing
+        <<: *preprocessing
         version:
           - 24
         replicas: 1
@@ -3598,6 +3670,10 @@ organisms:
                   - rsv-a
           require_nextclade_sort_match: true
           minimizer_url: "https://loculus-project.github.io/nextclade-sort-minimizers/data/rsv/minimizer.json"
+      - <<: *rsvAPreprocessing
+        replicas: 3
+        version:
+          - 25
     ingest:
       <<: *ingest
       configFile:
@@ -3705,7 +3781,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 208895
     preprocessing:
-      - <<: *preprocessing
+      - &rsvBPreprocessing
+        <<: *preprocessing
         version:
           - 25
         replicas: 1
@@ -3722,6 +3799,10 @@ organisms:
                 genes: [ "F", "G", "L", "M", "M2-1", "M2-2", "N", "NS1", "NS2", "P", "SH" ]
           require_nextclade_sort_match: true
           minimizer_url: "https://loculus-project.github.io/nextclade-sort-minimizers/data/rsv/minimizer.json"
+      - <<: *rsvBPreprocessing
+        replicas: 3
+        version:
+          - 26
     ingest:
       <<: *ingest
       configFile:
@@ -3818,7 +3899,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 162145
     preprocessing:
-      - <<: *preprocessing
+      - &hmpvPreprocessing
+        <<: *preprocessing
         replicas: 1
         version:
           - 26
@@ -3831,6 +3913,10 @@ organisms:
                 nextclade_dataset_name: "nextstrain/hmpv/all-clades/NC_039199"
                 nextclade_dataset_tag: "2025-04-25--12-24-24Z"
                 genes: [ "F", "G", "L", "M", "N", "M2-1", "M2-2", "P", "SH" ]
+      - <<: *hmpvPreprocessing
+        replicas: 1
+        version:
+          - 27
     ingest:
       <<: *ingest
       configFile:
@@ -3941,7 +4027,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 11234
     preprocessing:
-      - <<: *preprocessing
+      - &measlesPreprocessing
+        <<: *preprocessing
         version:
           - 29
         replicas: 1
@@ -3954,6 +4041,10 @@ organisms:
                 nextclade_dataset_name: "nextstrain/measles/genome/WHO-2012"
                 nextclade_dataset_tag: "2025-08-11--19-06-01Z"
                 genes: [ "C", "F", "H", "L", "M", "N", "P", "V" ]
+      - <<: *measlesPreprocessing
+        replicas: 3
+        version:
+          - 30
     ingest:
       <<: *ingest
       configFile:
@@ -4038,7 +4129,8 @@ organisms:
             molecule_type: "viral cRNA"
           taxon_id: 3052505
     preprocessing:
-      - <<: *preprocessing
+      - &marburgPreprocessing
+        <<: *preprocessing
         version:
           - 27
         replicas: 1
@@ -4051,6 +4143,10 @@ organisms:
                 nextclade_dataset_name: "community/genspectrum/marburg/HK1980/all-lineages"
                 nextclade_dataset_tag: "2025-09-09--12-13-13Z"
                 genes: [GP, L, NP, VP24, VP30, VP35, VP40]
+      - <<: *marburgPreprocessing
+        replicas: 1
+        version:
+          - 28
     ingest:
       <<: *ingest
       configFile:
@@ -4162,7 +4258,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 11089
     preprocessing:
-      - <<: *preprocessing
+      - &yellowFeverPreprocessing
+        <<: *preprocessing
         version:
           - 32
         configFile:
@@ -4174,6 +4271,10 @@ organisms:
                 nextclade_dataset_name: community/pathoplexus/yellow-fever-virus
                 nextclade_dataset_tag: "2026-08-12--14-03-43Z"
                 genes: ["C", "prM", "M", "E", "NS1", "NS2a", "NS2b", "NS3", "NS4a", "2K", "NS4b", "RdRPol"]
+      - <<: *yellowFeverPreprocessing
+        replicas: 1
+        version:
+          - 33
     ingest:
       <<: *ingest
       configFile:
@@ -4275,7 +4376,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 64320
     preprocessing:
-      - <<: *preprocessing
+      - &zikaPreprocessing
+        <<: *preprocessing
         version:
           - 2
         configFile:
@@ -4287,6 +4389,10 @@ organisms:
                   nextclade_dataset_name: community/itps/zikav
                   nextclade_dataset_tag: 2026-04-14--11-55-23Z
                   genes: [ancC, "C", "prM", "pr", "E", "M", "NS1", "NS2A", "NS2B", "NS3", "NS4A", 2K, "NS4B", "NS5"]
+      - <<: *zikaPreprocessing
+        replicas: 1
+        version:
+          - 3
     ingest:
       <<: *ingest
       configFile:
@@ -4391,7 +4497,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 37124
     preprocessing:
-      - <<: *preprocessing
+      - &chikungunyaPreprocessing
+        <<: *preprocessing
         version:
           - 1
         configFile:
@@ -4403,6 +4510,10 @@ organisms:
                   nextclade_dataset_name: community/v-gen-lab/chikV/genotypes
                   nextclade_dataset_tag: 2026-04-14--11-55-23Z
                   genes: [nsP1, nsP2, nsP3, nsP4, C, E3, E2, 6K, E1]
+      - <<: *chikungunyaPreprocessing
+        replicas: 1
+        version:
+          - 2
     ingest:
       <<: *ingest
       configFile:
@@ -4502,7 +4613,8 @@ organisms:
             molecule_type: "genomic RNA"
           taxon_id: 3052429
     preprocessing:
-      - <<: *preprocessing
+      - &oropouchePreprocessing
+        <<: *preprocessing
         version:
           - 1
         configFile:
@@ -4528,6 +4640,10 @@ organisms:
                 genes: ["N", NSs]
           segment_classification_method: "minimizer"
           minimizer_url: "https://loculus-project.github.io/nextclade-sort-minimizers/data/oropouche/minimizer.json"
+      - <<: *oropouchePreprocessing
+        replicas: 1
+        version:
+          - 2
     ingest:
       <<: *ingest
       configFile:
