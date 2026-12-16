@@ -21,6 +21,7 @@ When on the submission page, you can either click on 'Upload folder' to upload a
 Raw reads files must be submitted in either `fastq.gz` or `bam` format.
 
 - **FASTQ:** `fastq` files should be compressed using `gzip` ([see below](#compressing-your-files)). You can provide either a single `fastq.gz` file or a pair of `fastq.gz` files for consensus sequences generated from single-end or paired-end reads, respectively. Note that if you are submitting paired-end reads, they **must** be provided as two separate files: one with the forward reads and the other with the reverse. Interleaved files are not supported.
+
 - **BAM:** provide a single `bam` file per sequence, containing all of its reads (single-end or paired-end). BAM files are already compressed, so do not `gzip` them. BAM files may be aligned or unaligned. Primary records must contain the full read sequence (no hard clipping).
 
 All files for one sequence must be in the same format: you cannot combine `fastq.gz` and `bam` files for the same sequence.
@@ -83,7 +84,7 @@ Any approach that removes host reads effectively while keeping non-host reads is
 When removing human reads, it is recommended to use a human pangenome reference (such as those developed by the Human Pangenome Reference Consortium) rather than a single reference genome such as GRCh38 or T2T-CHM13. A pangenome reference captures a broader range of human genetic diversity, reducing the likelihood that human-derived reads remain undetected during filtering.
 
 <InfoBox>
-**Short reads:** If your reads are short (below roughly 90 bp), make sure your tool and its parameters suit that read length. K-mer-based tools usually need custom parameters for short reads, and alignment-based tools are often a better fit (see, for example, [Deacon's limitations](https://github.com/bede/deacon#limitations)).
+**Short reads:** If your reads are short (below roughly 90 bp), make sure your tool and its parameters suit that read length. K-mer-based tools usually need custom parameters for short reads, and alignment-based tools are often a better fit (see, for example, [how to set parameters for Deacon](https://github.com/bede/deacon#choosing-match-thresholds)).
 </InfoBox>
 
 ### Validation
