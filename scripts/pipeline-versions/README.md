@@ -29,7 +29,7 @@ schema let through:
 - an entry with no segments, a segment with no references, a reference with no dataset name or
   no genes — each makes preprocessing quietly do less
 - a `lineageSystemDefinitions` system or version key missing for a declared version, which only
-  fails inside the SILO importer at runtime, or still holding bump's `__LINEAGE_HIERARCHY_TODO__` placeholder
+  fails inside the SILO importer at runtime, or still holding bump's `http://lineage-hierarchy-placeholder.invalid` placeholder
 - `configFile` keys the preprocessing pipeline's own model rejects or would silently drop
   (unknown keys such as a stray `taxon_id`, misspellings, wrong types, bad enum values)
 - a nextclade dataset or tag that does not exist on its server, and a lineage hierarchy URL that
@@ -42,7 +42,7 @@ schema let through:
 **bump** — start from one version per organism; if the previous bump has finished
 reprocessing, prune first (bump refuses an organism that already runs two). bump reuses the
 previous version's lineage hierarchy URL, checks it against the new datasets, and writes a
-`__LINEAGE_HIERARCHY_TODO__` placeholder in its place if it no longer covers them. Then it runs `check`.
+`http://lineage-hierarchy-placeholder.invalid` placeholder in its place if it no longer covers them. Then it runs `check`.
 
 **prune** — once the new version has finished reprocessing (the backend has promoted it),
 remove the superseded one. Then it runs `check`.
@@ -132,7 +132,7 @@ line:
 ```yaml
   dengue:
     34: https://pathoplexus.github.io/.../dengue/all/2025-09-09--12-13-13Z/lineages.yaml
-    35: __LINEAGE_HIERARCHY_TODO__
+    35: http://lineage-hierarchy-placeholder.invalid
 ```
 
 ```
@@ -140,7 +140,7 @@ line:
 ```
 
 `check` fails on the placeholder with `dengue.35: lineage hierarchy URL not set
-(__LINEAGE_HIERARCHY_TODO__)` until someone replaces it with the URL of a hierarchy that covers
+(http://lineage-hierarchy-placeholder.invalid)` until someone replaces it with the URL of a hierarchy that covers
 the new datasets. With `--skip-remote-checks` bump keeps
 the copied URL unchecked and says so. A placeholder written, or a coverage check that could not
 reach its trees, fails the run even with `--skip-check`. bump refuses while the current version's
