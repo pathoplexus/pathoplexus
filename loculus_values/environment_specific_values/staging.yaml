@@ -234,3 +234,4 @@ resources:
           memory: "1Gi"
 siloImport:
   pollIntervalSeconds: 120
+  incremental: true
