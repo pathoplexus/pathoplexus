@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
 
       # `check` fetches the pinned loculus commit itself, so no checkout is needed here.
       # A check that could not run (loculus or a dataset server unreachable) is an error.
