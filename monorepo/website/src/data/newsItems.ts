@@ -7,6 +7,13 @@ export type NewsItem = {
 
 export const newsItems: NewsItem[] = [
     {
+        slug: '2026-12-23-expanding-pathoplexus-mers',
+        title: 'Expanding Pathoplexus: MERS-CoV added',
+        date: '23 December 2026',
+        excerpt:
+            'Today, Pathoplexus launches support for Middle East respiratory syndrome coronavirus (MERS-CoV), providing a space for researchers and public health teams to submit, search, download, and analyse MERS-CoV genomic data. MERS-CoV is a betacoronavirus first identified in 2012…',
+    },
+    {
         slug: '2026-12-10-expanding-pathoplexus-oropouche',
         title: 'Expanding Pathoplexus: Oropouche virus added',
         date: '10 December 2026',
