@@ -4628,7 +4628,7 @@ organisms:
       <<: *ingest
       configFile:
         <<: *defaultIngestConfigFile
-        taxon_id: 1335626
+        taxon_id: 3433633 # Betacoronavirus cameli
     referenceGenomes:
       - name: "main"
         references:
