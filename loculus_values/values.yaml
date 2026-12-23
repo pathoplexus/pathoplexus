@@ -4570,6 +4570,92 @@ organisms:
                 sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/orov/genes/N.fasta]]"
               - name: NSs
                 sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/orov/genes/NSs.fasta]]"
+  mers:
+    <<: *defaultOrganismConfig
+    schema:
+      <<: *schema
+      organismName: "MERS-CoV"
+      image: "/images/organisms/mers.jpg"
+      linkOuts:
+        - name: "Nextclade"
+          maxNumberOfRecommendedEntries: 500 # MERS-CoV is ~30kb
+          url: "https://clades.nextstrain.org/?input-fasta={{[unalignedNucleotideSequences+rich|fasta]}}&dataset-name=nextstrain/mers/NC_019843"
+        - name: "Sealion"
+          maxNumberOfRecommendedEntries: 500
+          url: "https://artic-network.github.io/sealion/?fastaUrl={{[alignedNucleotideSequences+rich|fasta]}}"
+        - name: "Country map"
+          maxNumberOfRecommendedEntries: 45000
+          url: "https://mapoplexus.genomium.org/?url={{[metadata]}}"
+      extraInputFields:
+        - <<: *idConfig
+        - <<: *hostConfig
+          desired: false
+          required: true
+      website:
+        <<: *website
+        tableColumns:
+          - sampleCollectionDate
+          - earliestReleaseDate
+          - authors
+          - authorAffiliations
+          - geoLocCountry
+          - geoLocAdmin1
+          - length
+          - hostNameScientific
+        defaultOrderBy: sampleCollectionDate
+        defaultOrder: descending
+    enaDeposition:
+      singleReference:
+        configFile:
+          <<: &mersEmblFields
+            scientific_name: "Middle East respiratory syndrome-related coronavirus"
+            molecule_type: "genomic RNA"
+          taxon_id: 1335626
+    preprocessing:
+      - <<: *preprocessing
+        version:
+          - 1
+        configFile:
+          <<: [*preprocessingConfigFile, *mersEmblFields]
+          segments:
+            - name: main
+              references:
+              - name: singleReference
+                nextclade_dataset_name: nextstrain/mers/NC_019843
+                nextclade_dataset_tag: "2026-12-22--13-41-48Z"
+                genes: ["ORF1ab", "S", "ORF3", "ORF4a", "ORF4b", "ORF5", "E", "M", "N", "ORF8b"]
+    ingest:
+      <<: *ingest
+      configFile:
+        <<: *defaultIngestConfigFile
+        taxon_id: 3433633 # Betacoronavirus cameli
+    referenceGenomes:
+      - name: "main"
+        references:
+        - name: singleReference
+          sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/reference.fasta]]"
+          insdcAccessionFull: NC_019843.3
+          genes:
+            - name: "ORF1ab"
+              sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/ORF1ab.fasta]]"
+            - name: "S"
+              sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/S.fasta]]"
+            - name: "ORF3"
+              sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/ORF3.fasta]]"
+            - name: "ORF4a"
+              sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/ORF4a.fasta]]"
+            - name: "ORF4b"
+              sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/ORF4b.fasta]]"
+            - name: "ORF5"
+              sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/ORF5.fasta]]"
+            - name: "E"
+              sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/E.fasta]]"
+            - name: "M"
+              sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/M.fasta]]"
+            - name: "N"
+              sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/N.fasta]]"
+            - name: "ORF8b"
+              sequence: "[[URL:https://pathoplexus.github.io/reference_store/artefacts/mers/ORF8b.fasta]]"
 ingest:
   mirrorBucket: "https://hel1.your-objectstorage.com/loculus-public/mirror/"
 defaultResources:
